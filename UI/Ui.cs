@@ -38,6 +38,23 @@ public static class Fmt
         return (r > 0 ? "+" : "") + r + "°";
     }
     public static string Pct(float v01) => (int)MathF.Round(v01 * 100f) + "%";
+
+    /// <summary>Remove acentos: a fonte pixelada só tem ASCII.</summary>
+    public static string Ascii(string s)
+    {
+        string norm = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(norm.Length);
+        foreach (char ch in norm)
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                sb.Append(ch);
+        return sb.ToString();
+    }
+}
+
+/// <summary>Tamanho fixo da janela; o layout das cenas é desenhado nessa resolução.</summary>
+public static class Screen
+{
+    public const int W = 1280, H = 800;
 }
 
 /// <summary>Helpers de desenho em modo imediato.</summary>

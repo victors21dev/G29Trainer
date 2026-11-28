@@ -1,6 +1,8 @@
 # G29 Trainer
 
-Jogo de treino estilo arcade para o volante **Logitech G29**, em C# / .NET 8 com [Raylib-cs](https://github.com/ChrisDill/Raylib-cs) e o **Logitech Steering Wheel SDK** (force feedback e LEDs de verdade).
+> 🚧 **Em desenvolvimento.** O jogo já roda (com volante ou no modo teclado), mas ainda não foi testado a fundo no G29 e pode mudar bastante. Veja o [roadmap](#roadmap).
+
+Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET 8 com [Raylib-cs](https://github.com/ChrisDill/Raylib-cs) e o **Logitech Steering Wheel SDK** (force feedback e LEDs de verdade).
 
 ## Modos
 
@@ -11,45 +13,48 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, em C# / .NET 8 com
 | 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
 
-Cada modo guarda o próprio recorde. O menu também tem dificuldade (fácil/normal/difícil), duração (30/60/90 s) e liga/desliga do force feedback.
+Cada modo guarda o próprio recorde. No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
 
 ## Requisitos
 
 - Windows 10/11 x64
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) ou mais novo
 - **Logitech G HUB** instalado e aberto (o SDK depende dele)
-- **Logitech Steering Wheel SDK**: baixe em <https://www.logitechg.com/en-us/developers> (seção *Steering Wheel SDK*)
+- **Logitech Steering Wheel SDK**: baixe no [Logitech G Developer Alliance](https://www.logitechg.com/en-us/programs/developer-alliance)
 
-## Configuração
+## Como rodar
 
-1. Extraia o SDK e copie a DLL **x64**:
+1. Extraia o SDK e copie a DLL **x64**
    `LogitechSteeringWheelSDK\Lib\GameEnginesWrapper\x64\LogitechSteeringWheelEnginesWrapper.dll`
-   para a pasta `lib\` deste projeto. O `.csproj` copia a DLL para a saída do build automaticamente.
-2. *(Opcional)* Para usar a fonte do protótipo, baixe Chakra Petch no Google Fonts e coloque
-   `ChakraPetch-Medium.ttf` e `ChakraPetch-Bold.ttf` em `assets\fonts\`. Sem elas o jogo usa a Segoe UI do Windows.
+   para a pasta `lib\` deste projeto. O `.csproj` copia a DLL para a saída do build.
+   A DLL é da Logitech e não vem neste repositório.
+2. *(Opcional)* Para usar a fonte do protótipo, baixe a Chakra Petch no Google Fonts e coloque
+   `ChakraPetch-Medium.ttf` e `ChakraPetch-Bold.ttf` em `assets\fonts\`. Sem elas, o jogo usa a Segoe UI do Windows.
 3. Rode:
    ```
    dotnet run
    ```
 
-Sem a DLL ou sem volante o jogo abre do mesmo jeito, no **modo teclado**: A/D ou ←/→ giram o volante, W/↑ acelera e S/↓ freia.
+Sem a DLL ou sem volante, o jogo abre do mesmo jeito no **modo teclado**: A/D ou ←/→ giram o volante, W/↑ acelera e S/↓ freia.
 
 ## Primeira vez: calibração
 
 Abra **Calibrar controles** no menu:
 
-- **Faixa de operação**: escolha a mesma do G HUB (360°, 540° ou 900°). O jogo também aplica a faixa no volante via SDK.
-- **Eixos**: gire o volante e pise em cada pedal. Se a barra que mexe não for a marcada, clique em VOL / ACEL / FREIO / EMBR na linha certa.
+- **Faixa de operação**: escolha a mesma do G HUB (360°, 540° ou 900°). O jogo também aplica a faixa no volante pelo SDK.
+- **Eixos**: gire o volante e pise em cada pedal. Se a barra que mexe não for a marcada, clique em VOL, ACEL, FREIO ou EMBR na linha certa.
   Padrão do G29 com pedais separados: volante = lX, acelerador = lY, freio = lRz, embreagem = Slider 0.
-- **Pedais invertidos**: deixe em SIM se o pedal mostra 100% solto.
+- **Pedais invertidos**: deixe em SIM se o pedal solto mostra 100%.
+- **Botões e D-pad**: a tela mostra os números dos botões apertados. Use isso para conferir o X (0) e o O (2).
 - **Testar FFB → Mola**: o volante deve ser puxado para a **direita**. Se for para a esquerda, ligue **Inverter FFB**.
 
-Tudo fica salvo em `%AppData%\G29Trainer\settings.json`. Ali você também pode mudar:
+Tudo fica salvo em `%AppData%\G29Trainer\settings.json`. Lá você também pode mudar:
 
 - `MaxForce`: teto de força, padrão 60%
 - `FfbGain`: intensidade da mola-guia
 - `ToleranceDeg` e `BrakeTolerance`: tamanho da faixa de acerto
 - `ButtonSelect` e `ButtonBack`: botões do volante para confirmar e voltar (padrão X = 0, O = 2)
+- `Difficulty`: `"facil"`, `"normal"` ou `"dificil"`
 
 Os recordes ficam em `%AppData%\G29Trainer\records.json`.
 
@@ -63,22 +68,36 @@ Os recordes ficam em `%AppData%\G29Trainer\records.json`.
 
 ## Segurança do force feedback
 
-- Toda força passa pelo teto de `MaxForce` (60% por padrão).
-- Os efeitos param ao pausar, ao terminar a partida, ao sair e quando a janela perde o foco (o SDK só funciona com a janela em foco).
-- O G29 tem proteção de superaquecimento. Se o FFB sumir depois de muito tempo, deixe o volante esfriar.
+- **Teto de força**: a soma de todos os efeitos ativos (mola, tranco e vibração) nunca passa de `MaxForce` (60% por padrão). Tranco e vibração reservam uma parte do orçamento e a mola usa o que sobra.
+- **Parada automática**: os efeitos param ao pausar, ao terminar a partida, ao sair (inclusive por Ctrl+C no terminal ou por erro inesperado) e no instante em que a janela perde o foco.
+- O G29 tem proteção contra superaquecimento. Se o FFB sumir depois de muito tempo de uso, deixe o volante esfriar.
 
 ## Estrutura
 
 ```
-App.cs                 loop principal e cenas (menu, calibração, jogo, resultado)
+Program.cs             ponto de entrada
+App.cs                 janela, loop principal e troca de cenas
 Settings.cs            configurações e recordes (JSON)
 Native/LogitechGSDK.cs P/Invoke do Steering Wheel SDK
-Input/WheelDevice.cs   leitura do G29 + teclado, implementação do force feedback
+Input/WheelDevice.cs   leitura do G29 + teclado; force feedback com teto de força
 UI/Ui.cs               tema arcade, fontes e helpers de desenho
+Scenes/                Scene (base) + menu, calibração, partida e resultado
 Modes/                 GameMode (base) + os 4 modos
 ```
 
-Para criar um modo novo: herde de `GameMode`, implemente `Update`, `Draw`, `Hud`, `Info` e `Result`, e adicione uma entrada em `ModeCatalog`.
+- **Nova tela**: herde de `Scene`, implemente `Update` e `Draw` e navegue com `Ctx.Go(...)`. Cliques de botão no `Draw` passam por `Defer(...)` e são aplicados no próximo `Update`.
+- **Novo modo**: herde de `GameMode`, implemente `Update`, `Draw`, `Hud`, `Info` e `Result` e adicione uma entrada em `ModeCatalog`. O modo só conversa com o volante pela interface `IForceFeedback`, então o teto de força vale automaticamente.
+
+## Roadmap
+
+- [x] Quatro modos de treino, calibração e recordes
+- [x] Force feedback com teto de força e parada automática
+- [ ] Teste completo com o G29 (eixos, sentido do FFB, LEDs)
+- [ ] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
+- [ ] Histórico de partidas com gráfico de evolução por modo
+- [ ] Sons arcade (bip da largada, acerto, erro)
+- [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
+- [ ] Executável (.exe) para baixar nas Releases
 
 ## Licença
 

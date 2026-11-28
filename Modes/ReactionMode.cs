@@ -8,6 +8,8 @@ namespace G29Trainer.Modes;
 public sealed class ReactionMode : GameMode
 {
     enum Phase { Gap, Lights, Hold, Go }
+    /// <summary>Como terminou a última rodada (mostrado entre as rodadas).</summary>
+    enum Outcome { Ready, Time, Jumped, Slow }
 
     public override string Key => "react";
     public override string Title => "Reflexo de largada";
@@ -22,7 +24,8 @@ public sealed class ReactionMode : GameMode
     Phase phase = Phase.Gap;
     float pt = 0.6f, hold = 1f, score, thr;
     int round, falses, lit;
-    string msg = "PREPARE-SE";
+    Outcome outcome = Outcome.Ready;
+    int lastMs;
 
     public override void Update(float dt, GameContext c)
     {
@@ -45,11 +48,12 @@ public sealed class ReactionMode : GameMode
                 {
                     int ms = (int)MathF.Round(pt * 1000f);
                     log.Add(ms);
-                    msg = ms + " MS";
+                    lastMs = ms;
+                    outcome = Outcome.Time;
                     score += Math.Max(0, 1200 - ms);
                     phase = Phase.Gap; pt = 0f;
                 }
-                else if (pt > 1.5f) { log.Add(1500); msg = "LENTO"; phase = Phase.Gap; pt = 0f; }
+                else if (pt > 1.5f) { log.Add(1500); outcome = Outcome.Slow; phase = Phase.Gap; pt = 0f; }
                 break;
             case Phase.Gap:
                 if (pt > 1.4f && thr < 0.1f)
@@ -74,7 +78,7 @@ public sealed class ReactionMode : GameMode
     {
         falses++;
         log.Add(null);
-        msg = "QUEIMOU!";
+        outcome = Outcome.Jumped;
         score = MathF.Max(0f, score - 200f);
         phase = Phase.Gap; pt = 0f;
         c.Ffb.Bump(45);
@@ -102,14 +106,20 @@ public sealed class ReactionMode : GameMode
             Raylib.DrawCircleV(bot, 28, on ? Theme.Red : Theme.RedOff);
         }
 
-        string text = msg;
-        Color col = Theme.Cyan;
+        string text;
+        Color col;
         string sub;
         if (phase is Phase.Lights or Phase.Hold) { text = "AGUARDE"; col = Theme.Muted; sub = "Pé fora do acelerador até as luzes apagarem"; }
         else if (phase == Phase.Go) { text = "VAI!"; col = Theme.Cyan; sub = "Acelere!"; }
         else
         {
-            col = msg == "QUEIMOU!" ? Theme.Orange : msg == "PREPARE-SE" ? Theme.Amber : Theme.Cyan;
+            (text, col) = outcome switch
+            {
+                Outcome.Ready => ("PREPARE-SE", Theme.Amber),
+                Outcome.Jumped => ("QUEIMOU!", Theme.Orange),
+                Outcome.Slow => ("LENTO", Theme.Cyan),
+                _ => (lastMs + " MS", Theme.Cyan),
+            };
             sub = round >= Rounds ? "Solte o acelerador para ver o resultado" : "Solte o acelerador para a próxima rodada";
         }
         Ui.PixelCentered(text, cx, frame.Y + frame.Height + 50, 40, col, glow: true);

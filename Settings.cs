@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace G29Trainer;
 
+/// <summary>Nível de dificuldade. No JSON é salvo como texto ("facil", "normal", "dificil").</summary>
+public enum Difficulty { Facil, Normal, Dificil }
+
 /// <summary>Configurações salvas em %AppData%\G29Trainer\settings.json.</summary>
 public sealed class Settings
 {
@@ -20,7 +23,7 @@ public sealed class Settings
     public float ToleranceDeg { get; set; } = 15f;
     public float BrakeTolerance { get; set; } = 12f;  // em pontos percentuais
     public int Duration { get; set; } = 30;
-    public string Difficulty { get; set; } = "normal"; // facil | normal | dificil
+    public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 
     // Force feedback
     public bool FfbEnabled { get; set; } = true;
@@ -31,7 +34,13 @@ public sealed class Settings
     public static string Dir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "G29Trainer");
 
-    static readonly JsonSerializerOptions Opts = new() { WriteIndented = true };
+    // Enum como texto em camelCase: Difficulty.Facil <-> "facil" (o mesmo formato da versão antiga).
+    // A leitura não diferencia maiúsculas, então "Normal" e "normal" funcionam.
+    internal static readonly JsonSerializerOptions Opts = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
 
     public static Settings Load()
     {
@@ -39,7 +48,7 @@ public sealed class Settings
         {
             string p = Path.Combine(Dir, "settings.json");
             if (File.Exists(p))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(p)) ?? new Settings();
+                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(p), Opts) ?? new Settings();
         }
         catch { /* arquivo corrompido: volta ao padrão */ }
         return new Settings();
@@ -58,16 +67,16 @@ public sealed class Settings
     [JsonIgnore]
     public string DifficultyLabel => Difficulty switch
     {
-        "facil" => "Fácil",
-        "dificil" => "Difícil",
+        Difficulty.Facil => "Fácil",
+        Difficulty.Dificil => "Difícil",
         _ => "Normal"
     };
 
     public void CycleDifficulty() => Difficulty = Difficulty switch
     {
-        "facil" => "normal",
-        "normal" => "dificil",
-        _ => "facil"
+        Difficulty.Facil => Difficulty.Normal,
+        Difficulty.Normal => Difficulty.Dificil,
+        _ => Difficulty.Facil
     };
 
     public void CycleDuration() => Duration = Duration switch

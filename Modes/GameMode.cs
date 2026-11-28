@@ -20,7 +20,7 @@ public sealed class GameContext
     public IForceFeedback Ffb { get; }
     public WheelState In { get; set; } = new();
     public float Half => S.Range / 2f;
-    public float Speed => S.Difficulty switch { "facil" => 0.65f, "dificil" => 1.45f, _ => 1f };
+    public float Speed => S.Difficulty switch { Difficulty.Facil => 0.65f, Difficulty.Dificil => 1.45f, _ => 1f };
 }
 
 /// <summary>Base de todos os modos. Update e Draw são chamados a cada frame.</summary>
