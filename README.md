@@ -79,3 +79,7 @@ Modes/                 GameMode (base) + os 4 modos
 ```
 
 Para criar um modo novo: herde de `GameMode`, implemente `Update`, `Draw`, `Hud`, `Info` e `Result`, e adicione uma entrada em `ModeCatalog`.
+
+## Licença
+
+Código sob a licença [MIT](LICENSE). O Logitech Steering Wheel SDK e a sua DLL pertencem à Logitech, têm licença própria e não são distribuídos neste repositório.
