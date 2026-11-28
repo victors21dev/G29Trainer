@@ -7,6 +7,17 @@ namespace G29Trainer.Modes;
 /// <summary>Ritmo no volante: notas descem em ângulos-alvo; segure o volante na posição até a nota passar.</summary>
 public sealed class RhythmMode : GameMode
 {
+    enum Judgement { None, Perfect, Good, Ok, Miss }
+
+    static string Label(Judgement j) => j switch
+    {
+        Judgement.Perfect => "PERFEITO",
+        Judgement.Good => "BOM",
+        Judgement.Ok => "OK",
+        Judgement.Miss => "ERROU",
+        _ => ""
+    };
+
     sealed class Note
     {
         public float Time, Dur, Angle, Held;
@@ -24,7 +35,7 @@ public sealed class RhythmMode : GameMode
     List<Note>? notes;
     float wheel, target, score, fracSum, judgeAt = -9f;
     int combo, maxCombo, judged, perfect, good, ok, miss;
-    string judge = "";
+    Judgement judge = Judgement.None;
 
     List<Note> Generate(GameContext c)
     {
@@ -66,10 +77,10 @@ public sealed class RhythmMode : GameMode
             {
                 n.Judged = true;
                 float f = MathF.Min(1f, n.Held / n.Dur);
-                if (f >= 0.9f) { judge = "PERFEITO"; perfect++; }
-                else if (f >= 0.6f) { judge = "BOM"; good++; }
-                else if (f >= 0.3f) { judge = "OK"; ok++; }
-                else { judge = "ERROU"; miss++; c.Ffb.Bump(n.Angle > wheel ? 40 : -40); }
+                if (f >= 0.9f) { judge = Judgement.Perfect; perfect++; }
+                else if (f >= 0.6f) { judge = Judgement.Good; good++; }
+                else if (f >= 0.3f) { judge = Judgement.Ok; ok++; }
+                else { judge = Judgement.Miss; miss++; c.Ffb.Bump(n.Angle > wheel ? 40 : -40); }
                 combo = f >= 0.6f ? combo + 1 : 0;
                 maxCombo = Math.Max(maxCombo, combo);
                 score += MathF.Round(f * 300f * (1 + Math.Min(3, combo / 4)));
@@ -127,10 +138,10 @@ public sealed class RhythmMode : GameMode
         Raylib.DrawCircleV(p, 5f, cc);
 
         float fade = MathF.Max(0f, 1f - (T - judgeAt) / 0.7f);
-        if (fade > 0f && judge.Length > 0)
+        if (fade > 0f && judge != Judgement.None)
         {
-            Color jc = judge == "PERFEITO" ? Theme.Cyan : judge == "ERROU" ? Theme.Orange : Theme.Amber;
-            Ui.PixelCentered(judge, cx, a.Y + a.Height * 0.38f, 34, Raylib.ColorAlpha(jc, fade), glow: true);
+            Color jc = judge switch { Judgement.Perfect => Theme.Cyan, Judgement.Miss => Theme.Orange, _ => Theme.Amber };
+            Ui.PixelCentered(Label(judge), cx, a.Y + a.Height * 0.38f, 34, Raylib.ColorAlpha(jc, fade), glow: true);
         }
 
         Ui.Text("-" + c.Half + "°", cx - span - 16, bottom + 6, 14, Theme.Muted);

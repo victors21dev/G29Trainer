@@ -3,4 +3,6 @@ Coloque aqui a DLL x64 do Logitech Steering Wheel SDK:
   LogitechSteeringWheelEnginesWrapper.dll
 
 Ela fica em: LogitechSteeringWheelSDK\Lib\GameEnginesWrapper\x64\
-Download: https://www.logitechg.com/en-us/developers
+Download: https://www.logitechg.com/en-us/programs/developer-alliance
+
+A DLL é da Logitech e não deve ser enviada ao repositório (o .gitignore já ignora lib/*.dll).
