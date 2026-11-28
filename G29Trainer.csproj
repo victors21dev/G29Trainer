@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>G29Trainer</RootNamespace>
+    <AssemblyName>G29Trainer</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Raylib-cs" Version="7.0.1" />
+  </ItemGroup>
+
+  <!-- DLL x64 do Logitech Steering Wheel SDK: coloque em lib/ (veja o README) -->
+  <ItemGroup>
+    <None Include="lib\LogitechSteeringWheelEnginesWrapper.dll"
+          Condition="Exists('lib\LogitechSteeringWheelEnginesWrapper.dll')"
+          Link="LogitechSteeringWheelEnginesWrapper.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

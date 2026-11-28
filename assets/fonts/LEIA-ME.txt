@@ -1,0 +1,2 @@
+Opcional: coloque aqui ChakraPetch-Medium.ttf e ChakraPetch-Bold.ttf (Google Fonts).
+Sem elas o jogo usa a Segoe UI do Windows.

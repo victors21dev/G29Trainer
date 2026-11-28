@@ -1,0 +1,6 @@
+Coloque aqui a DLL x64 do Logitech Steering Wheel SDK:
+
+  LogitechSteeringWheelEnginesWrapper.dll
+
+Ela fica em: LogitechSteeringWheelSDK\Lib\GameEnginesWrapper\x64\
+Download: https://www.logitechg.com/en-us/developers

@@ -1,0 +1,103 @@
+using Raylib_cs;
+using G29Trainer.Input;
+using G29Trainer.UI;
+
+namespace G29Trainer.Modes;
+
+public readonly record struct HudItem(string Label, string Value, Color Color);
+
+public sealed record GameResult(string ModeKey, string Title, Color Accent, int Score, int Stars, IReadOnlyList<HudItem> Stats);
+
+public sealed class GameContext
+{
+    public GameContext(Settings settings, IForceFeedback ffb)
+    {
+        S = settings;
+        Ffb = ffb;
+    }
+
+    public Settings S { get; }
+    public IForceFeedback Ffb { get; }
+    public WheelState In { get; set; } = new();
+    public float Half => S.Range / 2f;
+    public float Speed => S.Difficulty switch { "facil" => 0.65f, "dificil" => 1.45f, _ => 1f };
+}
+
+/// <summary>Base de todos os modos. Update e Draw são chamados a cada frame.</summary>
+public abstract class GameMode
+{
+    public abstract string Key { get; }
+    public abstract string Title { get; }
+    public abstract string Hint { get; }
+    public abstract string KeyboardHint { get; }
+    public abstract Color Accent { get; }
+
+    /// <summary>Tempo de jogo em segundos (negativo durante a contagem).</summary>
+    public float T { get; protected set; } = -3f;
+    public bool Finished { get; protected set; }
+    public virtual bool HasCountdown => true;
+    public virtual bool ShowsGuideForce => false;
+
+    public abstract void Update(float dt, GameContext c);
+    public abstract void Draw(Rectangle area, GameContext c);
+    public abstract IReadOnlyList<HudItem> Hud(GameContext c);
+    public abstract IReadOnlyList<HudItem> Info(GameContext c);
+    public abstract GameResult Result(GameContext c);
+
+    /// <summary>Painel extra na lateral. Retorna a altura usada.</summary>
+    public virtual float DrawAside(Rectangle area, GameContext c) => 0f;
+
+    protected string TimeLeft(GameContext c) => Fmt.F1(MathF.Max(0f, c.S.Duration - MathF.Max(0f, T))) + "s";
+}
+
+/// <summary>Pontuação por tempo dentro da faixa, com multiplicador por sequência.</summary>
+public sealed class ScoreTracker
+{
+    public float Score, InBand, Streak, BestStreak, Elapsed, ErrSum;
+
+    public int Mult => 1 + Math.Min(3, (int)(Streak / 2f));
+    public float Accuracy => Elapsed > 0 ? InBand / Elapsed * 100f : 0f;
+    public float AvgErr => Elapsed > 0 ? ErrSum / Elapsed : 0f;
+
+    public void Tick(bool ok, float err, float dt)
+    {
+        Elapsed += dt;
+        ErrSum += err * dt;
+        if (ok)
+        {
+            Streak += dt;
+            InBand += dt;
+            Score += dt * 100f * Mult;
+            BestStreak = MathF.Max(BestStreak, Streak);
+        }
+        else Streak = 0f;
+    }
+}
+
+public static class StarRating
+{
+    public static int FromAccuracy(float acc) => acc >= 85 ? 3 : acc >= 65 ? 2 : acc >= 40 ? 1 : 0;
+}
+
+public sealed record ModeInfo(string Key, string Num, string Title, string Tag, string Desc, Color Accent, Func<GameMode> Create);
+
+public static class ModeCatalog
+{
+    public static readonly ModeInfo[] All =
+    {
+        new("line", "01", "Siga a linha", "Suavidade",
+            "A curva desce pela tela e o cursor precisa ficar dentro da faixa. Sequências longas multiplicam os pontos.",
+            Theme.Amber, () => new LineMode()),
+        new("brake", "02", "Treino de freio", "Trail braking",
+            "Acompanhe a curva de pressão ideal: pisa forte, segura e solta aos poucos antes da curva.",
+            Theme.Magenta, () => new BrakeMode()),
+        new("react", "03", "Reflexo de largada", "Tempo de reação",
+            "Cinco luzes acendem e apagam. Acelere no instante em que apagarem. Antes da hora é largada queimada.",
+            Theme.Orange, () => new ReactionMode()),
+        new("rhythm", "04", "Ritmo no volante", "Precisão e combo",
+            "Notas descem em ângulos-alvo. Segure o volante na posição de cada nota até ela passar da linha.",
+            Theme.Violet, () => new RhythmMode()),
+    };
+
+    public static ModeInfo Get(string key) => All.First(m => m.Key == key);
+}
