@@ -5,11 +5,12 @@ using G29Trainer.Modes;
 namespace G29Trainer.Scenes;
 
 /// <summary>O que as cenas compartilham: configurações, recordes, volante e navegação.</summary>
-public sealed class SceneContext(Settings settings, Records records, WheelDevice device, GameContext game, Action<Scene> go)
+public sealed class SceneContext(Settings settings, Records records, History history, WheelDevice device, GameContext game, Action<Scene> go)
 {
     // Primary constructor (C# 12): os parâmetros acima viram propriedades somente leitura aqui.
     public Settings Settings { get; } = settings;
     public Records Records { get; } = records;
+    public History History { get; } = history;
     public WheelDevice Device { get; } = device;
     public GameContext Game { get; } = game;
     public WheelState In => Game.In;

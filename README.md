@@ -81,7 +81,12 @@ Todos os sons são gerados pelo próprio jogo na hora de abrir: não há arquivo
 - No **siga a linha**, o som de zebra quando sai da faixa
 - No **ritmo no volante**, a trilha da música (veja acima)
 
-O volume fica no botão **SOM** do menu (desligado, 25%, 50%, 75% ou 100%). No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
+O volume fica em **CONFIGURAÇÕES** no menu. No próprio menu dá para escolher a dificuldade (fácil, normal ou difícil) e a duração (30, 60 ou 90 s).
+
+## Histórico e configurações
+
+- **HISTÓRICO** (no menu, ou **VER EVOLUÇÃO** no resultado): gráfico da pontuação nas últimas 30 partidas de cada modo e combinação de opções, com o recorde tracejado e uma dica ao passar o mouse sobre cada partida. Ao lado: número de partidas, recorde, média das últimas 10, tendência (últimas 10 contra as 10 anteriores) e a lista das últimas partidas. ← → trocam o modo, ↑ ↓ a combinação. Fica salvo em `%AppData%\G29Trainer\history.json` (até 200 partidas por combinação).
+- **CONFIGURAÇÕES**: tolerância do volante e do freio, força da mola-guia, força máxima do volante (com aviso acima de 80%), force feedback ligado ou desligado e volume. **Restaurar padrões** volta só esses ajustes; a calibração fica como está.
 
 ## Requisitos
 
@@ -183,13 +188,13 @@ Os testes jogam os modos frame a frame com um volante e um áudio de mentira, se
 - [ ] Teste completo com o G29 (eixos, sentido do FFB, LEDs)
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
-- [ ] Histórico de partidas com gráfico de evolução por modo
+- [x] Histórico de partidas com gráfico de evolução por modo
 - [x] Ritmo com música sintetizada, notas na batida, deslizar e toque
 - [x] Reflexo de largada com embreagem, troca para a 2ª, piscada falsa e consistência
 - [x] Siga a linha com traçado de pista, nota de suavidade, zebra e ajuda por dificuldade
 - [x] Treino de freio com carro, curvas variadas e nota por fase
 - [x] Sons arcade (bip da largada, acerto, erro) e som de motor no treino de marcha
-- [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
+- [x] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
 - [ ] Executável (.exe) para baixar nas Releases
 
 ## Licença
