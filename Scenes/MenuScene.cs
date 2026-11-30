@@ -30,8 +30,14 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         {
             case < FirstOption: // pattern matching relacional (C# 9)
                 ModeInfo m = ModeCatalog.All[i];
-                // o treino de marcha passa antes pela escolha de câmbio e embreagem
-                Ctx.Go(m.Key == GearMode.ModeKey ? new GearSetupScene(Ctx) : new PlayScene(Ctx, m));
+                // treino de marcha e largada passam antes pela tela de escolhas
+                Scene next = m.Key switch
+                {
+                    GearMode.ModeKey => new GearSetupScene(Ctx),
+                    ReactionMode.ModeKey => new ReactionSetupScene(Ctx),
+                    _ => new PlayScene(Ctx, m),
+                };
+                Ctx.Go(next);
                 break;
             case FirstOption:
                 Ctx.Go(new CalibrationScene(Ctx));

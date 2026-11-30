@@ -30,6 +30,10 @@ public sealed class Settings
     public ShiftMethod ShiftMethod { get; set; } = ShiftMethod.Borboleta;
     public bool UseClutch { get; set; } = false;
 
+    // Reflexo de largada
+    public bool LaunchWithClutch { get; set; } = false; // largar soltando a embreagem (em vez de só acelerar)
+    public bool LaunchShift { get; set; } = false;      // depois de largar, subir para a 2ª na luz de troca
+
     public const int ShifterSlots = 7; // 1ª..6ª + ré
     static int[] DefaultShifterButtons() => new[] { 12, 13, 14, 15, 16, 17, 18 };
 
