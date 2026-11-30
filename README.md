@@ -10,9 +10,17 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 |---|------|--------------|------------------------|
 | 01 | **Siga a linha** | Precisão e suavidade no volante | Mola-guia por dificuldade; zebra vibra ao sair da faixa; LEDs mostram a sequência |
 | 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) e frear no limite sem travar | Volante pesa na frenagem; vibra no limite e forte com pneu travado; LEDs mostram a pressão-alvo |
-| 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
+| 03 | **Reflexo de largada** | Tempo de reação e largada com embreagem (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando queima; vibra quando patina |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
 | 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem, frenagem sem travar | LEDs viram a luz de troca; volante pesa na frenagem; vibra no limite do freio, com pneu travado e no limitador; tranco quando arranha ou passa do giro |
+
+### Reflexo de largada
+
+Antes de jogar, escolha **só acelerador** ou **com embreagem**, e se quer **subir para a 2ª** depois de largar (pelas borboletas ou pelo câmbio H, o mesmo escolhido no treino de marcha). Cada combinação tem o seu recorde (`react-v2`, `react-v2-embreagem`, `react-v2-embreagem-2a`...).
+
+- **Com embreagem**: segure a embreagem pisada e acelere até o giro ficar na faixa verde (45% a 65%). Quando as luzes apagarem, solte a embreagem. Giro abaixo de 30% morre; acima de 65% patina (pneu chiando, volante vibrando e menos tração), e acima de 85% patina muito.
+- **Piscada falsa**: às vezes as luzes apagam por um instante e voltam. Quem larga nela queima.
+- **Consistência**: além da média e do melhor tempo, o resultado mostra o desvio entre as rodadas (quanto menor, melhor).
 
 ### Siga a linha
 
@@ -164,6 +172,7 @@ Os testes jogam os modos frame a frame com um volante e um áudio de mentira, se
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
+- [x] Reflexo de largada com embreagem, troca para a 2ª, piscada falsa e consistência
 - [x] Siga a linha com traçado de pista, nota de suavidade, zebra e ajuda por dificuldade
 - [x] Treino de freio com carro, curvas variadas e nota por fase
 - [x] Sons arcade (bip da largada, acerto, erro) e som de motor no treino de marcha
