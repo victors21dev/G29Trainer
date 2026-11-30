@@ -37,6 +37,12 @@ public interface IAudio
     /// com a intensidade de 0 a 1; sem chamadas, some sozinho.
     /// </summary>
     void Zebra(float amount);
+
+    /// <summary>
+    /// Trilha do modo ritmo (<see cref="MusicSynth"/>). Chame a cada frame com a posição na música
+    /// (o relógio da partida); o áudio segue esse relógio. Sem chamadas, a música some.
+    /// </summary>
+    void Music(float songTime, float bpm);
 }
 
 /// <summary>Áudio via raylib. Se não houver dispositivo de som, tudo vira no-op.</summary>
@@ -60,6 +66,9 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
     float road, skidPhase, skidLfo;
     bool zebraCalled;
     float tgtZebra, curZebra, zebraPhase;
+    bool musicCalled;
+    double musicPos;   // posição na música no fim do que já foi gerado
+    float musicBpm = 120f, tgtMusic, curMusic;
     double phase;
     bool halfCycle;
     float popGain = 1f, lp, lpPrev, hp, gateClock;
@@ -108,6 +117,17 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
         limiterOn = limiter;
     }
 
+    public void Music(float songTime, float bpm)
+    {
+        // o bloco que vamos gerar agora toca depois do que já está na fila (~1 bloco)
+        double expected = songTime + Chunk / (double)Rate;
+        if (!musicCalled && (tgtMusic <= 0f || Math.Abs(musicPos - expected) > 0.08))
+            musicPos = expected; // começou agora, ou o jogo engasgou: ressincroniza
+        musicCalled = true;
+        musicBpm = bpm;
+        tgtMusic = 1f;
+    }
+
     public void Zebra(float amount)
     {
         zebraCalled = true;
@@ -127,6 +147,8 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
         engineCalled = false;
         if (!zebraCalled) tgtZebra = 0f;
         zebraCalled = false;
+        if (!musicCalled) tgtMusic = 0f;
+        musicCalled = false;
 
         while (Raylib.IsAudioStreamProcessed(engine))
         {
@@ -201,6 +223,14 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
                 float thump = MathF.Sin(tl * MathF.Tau * 75f) * MathF.Exp(-tl * 40f);
                 float grit = ((float)rng.NextDouble() * 2f - 1f) * MathF.Exp(-tl * 60f) * 0.3f;
                 v += (thump + grit) * curZebra * 0.8f;
+            }
+
+            // música do modo ritmo
+            curMusic += (tgtMusic - curMusic) * 0.0008f;
+            if (curMusic > 0.001f)
+            {
+                v += MusicSynth.Sample(musicPos, musicBpm, (float)rng.NextDouble() * 2f - 1f) * curMusic * 0.7f;
+                musicPos += 1.0 / Rate;
             }
 
             engineBuf[i] = (short)(Math.Clamp(v, -1f, 1f) * 32767f * 0.6f);
