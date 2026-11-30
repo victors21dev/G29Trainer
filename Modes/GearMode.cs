@@ -2,6 +2,7 @@ using System.Numerics;
 using Raylib_cs;
 using G29Trainer.Audio;
 using G29Trainer.Input;
+using G29Trainer.Modes.Car;
 using G29Trainer.UI;
 
 namespace G29Trainer.Modes;
@@ -27,7 +28,7 @@ public sealed class GearMode : GameMode
     public static string GearName(int g) => g switch { 0 => "N", < 0 => "R", _ => g + "ª" };
 
     /// <summary>Reta (subir marcha) → placas de freada → frenagem com reduções até a curva.</summary>
-    enum Leg { Straight, Approach, Braking }
+    internal enum Leg { Straight, Approach, Braking }
 
     public override string Key => ModeKey;
     public override string Title => "Treino de marcha";
@@ -35,34 +36,31 @@ public sealed class GearMode : GameMode
     public override string KeyboardHint => kbHint;
     public override Color Accent => Theme.Green;
 
-    // Carro: velocidade (km/h) no giro máximo e aceleração com o pé no fundo, por marcha (índice 0 = neutro)
-    static readonly float[] Top = { 0, 60, 95, 130, 165, 200, 240 };
-    static readonly float[] Accel = { 0, 38, 28, 21, 16, 12.5f, 10 };
-    const float Idle = 0.12f;       // giro de marcha lenta (fração do máximo)
-    const float ClutchIn = 0.5f;    // embreagem a partir daqui desacopla o motor
+    // a física do carro fica em CarSim; aqui só os atalhos usados na pontuação
+    static readonly float[] Top = CarSim.Top;
+    const float ClutchIn = CarSim.ClutchIn;
     const float PerfectLo = 0.88f;  // faixa verde: a luz de troca acende toda aqui
     const float GoodLo = 0.78f;
     const float LateLimiter = 0.3f; // segundos no limitador para a troca contar como tarde
-    const int MaxRpm = 8000;
+    const int MaxRpm = CarSim.MaxRpm;
     const int LogSize = 3;
-    const float SpeedoMax = 260f;   // fundo de escala do velocímetro (km/h)
-    const float LockBrake = 0.85f;  // freio acima disso trava o pneu (com o carro andando)
-    const float LimitBrake = 0.65f; // daqui até LockBrake: frenagem forte, no limite
     const float DownRpm = 0.9f;     // a redução para g libera quando o giro em g fica até aqui
     const float OnTime = 0.9f;      // segundos depois de liberar para a redução contar "na hora"
     const float CornerRpm = 0.8f;   // velocidade da curva: giro da marcha pedida até aqui
     const float BrakeReact = 0.45f; // segundos depois do "FREIE!" para contar "freou na hora"
 
-    readonly Random rng = new();
+    readonly Random rng;
+    readonly List<string> history = new();
+
+    /// <param name="seed">Semente dos sorteios de marcha (os testes fixam; o jogo usa aleatória).</param>
+    public GearMode(int? seed = null) => rng = seed is int s ? new Random(s) : new Random();
     GameContext ctx = null!;
     string kbHint = "";
     bool started, live, hMode;
 
     // estado do carro
-    float speed, rpm = Idle, thr, brk, clutch, limiter;
-    float lockup;          // 0..1: quanto o pneu está travando
-    int soundGear;         // última marcha que tocou o "clunk"
-    int gear;              // marcha engatada (0 = neutro)
+    readonly CarSim car = new();          // pedais, marcha, velocidade, giro, pneu
+    readonly CarFeedback feel = new();    // volante, vibrações e som do carro
     int lever;             // posição do câmbio H no frame anterior
     bool grindLock;        // câmbio H: arranhou ou engatou ré; a marcha só entra com a embreagem
     bool spoiled;          // a troca em andamento já foi penalizada: não ganha pontos
@@ -92,17 +90,17 @@ public sealed class GearMode : GameMode
     float msgClock;
     readonly List<(string Text, int Points, Color Color)> log = new();
 
-    bool Drive => gear > 0 && clutch < ClutchIn;
-    float ShiftLight => Math.Clamp((rpm - 0.55f) / (PerfectLo - 0.55f), 0f, 1f);
+    bool Drive => car.Drive;
+    float ShiftLight => Math.Clamp((car.Rpm - 0.55f) / (PerfectLo - 0.55f), 0f, 1f);
 
     public override void Update(float dt, GameContext c)
     {
         ctx = c;
         T += dt;
         live = T >= 0f;
-        thr = c.In.Throttle;
-        brk = c.In.Brake;
-        clutch = c.In.Clutch;
+        car.Throttle = c.In.Throttle;
+        car.Brake = c.In.Brake;
+        car.Clutch = c.In.Clutch;
         if (!started) Start(c);
 
         // 1) alavanca ou borboletas mudam a marcha  2) troca começa/termina  3) física
@@ -116,26 +114,10 @@ public sealed class GearMode : GameMode
         downFlash -= dt;
         msgClock -= dt;
 
-        float sp01 = Math.Clamp(speed / Top[6], 0f, 1f);
-        bool atLimiter = live && Drive && rpm >= 0.995f && thr > 0.3f;
-
-        // Force feedback. Frenagem: o peso vai para a frente e o volante fica mais pesado
-        // (quanto mais freio e mais velocidade, mais pesado). Perto de travar, uma vibração leve;
-        // pneu travado, vibração forte. No limitador, vibra como motor batendo no corte.
-        c.Ffb.Center(25 + (int)MathF.Round(40f * brk * sp01));
-        bool nearLock = live && speed > 25f && brk > LimitBrake;
-        int rumble = lockup > 0f ? 30 : atLimiter ? 18 : nearLock ? 8 : 0;
-        c.Ffb.Rumble(rumble > 0, rumble);
+        feel.Update(c, car, live);
         // os LEDs do G29 viram a luz de troca; na frenagem, piscam todos quando é hora de reduzir
-        c.Ffb.Leds(prompt > 0 ? (Ui.Blink(5) ? 1f : 0f) : ShiftLight);
-
-        // Som: motor (com vento e pneu chiando) e o "clunk" de cada marcha que entra
-        c.Audio.Engine(rpm, Drive ? thr : thr * 0.5f, atLimiter, sp01, lockup);
-        if (gear != soundGear)
-        {
-            if (gear > 0) c.Audio.Play(Sfx.Shift);
-            soundGear = gear;
-        }
+        // (pisca pelo relógio da partida, não pela raylib: a lógica roda nos testes sem janela)
+        c.Ffb.Leds(prompt > 0 ? ((int)(T * 10f) % 2 == 0 ? 1f : 0f) : ShiftLight);
         if (T >= c.S.Duration) Finished = true;
     }
 
@@ -148,9 +130,9 @@ public sealed class GearMode : GameMode
         brakeLimit = 4.5f / c.Speed;
         approachLen = 2.4f / c.Speed;
         lever = c.In.HGear;
-        gear = hMode ? Math.Max(0, lever) : 1;
-        driveGear = gear;
-        soundGear = gear;
+        car.Gear = hMode ? Math.Max(0, lever) : 1;
+        driveGear = car.Gear;
+        feel.SyncGear(car.Gear);
         wasDrive = Drive;
         // parado em neutro: a primeira marcha engatada é a largada, sem nota
         shifting = !wasDrive;
@@ -166,14 +148,14 @@ public sealed class GearMode : GameMode
         if (i.ShiftUp) upFlash = 0.2f;
         if (i.ShiftDown) downFlash = 0.2f;
         if (dir == 0) return;
-        int next = Math.Clamp(gear + dir, 1, 6);
-        if (next == gear) return;
-        if (NeedClutch && clutch < ClutchIn)
+        int next = Math.Clamp(car.Gear + dir, 1, 6);
+        if (next == car.Gear) return;
+        if (NeedClutch && car.Clutch < ClutchIn)
         {
             Error("ARRANHOU! EMBREAGEM", 100, 40, Sfx.Grind);
             return;
         }
-        gear = next;
+        car.Gear = next;
     }
 
     void UpdateLever(int now)
@@ -181,31 +163,31 @@ public sealed class GearMode : GameMode
         if (now == lever)
         {
             // arranhando com a alavanca na marcha: pisar na embreagem deixa entrar
-            if (grindLock && now > 0 && clutch >= ClutchIn)
+            if (grindLock && now > 0 && car.Clutch >= ClutchIn)
             {
                 grindLock = false;
-                gear = now;
+                car.Gear = now;
             }
             return;
         }
         lever = now;
         grindLock = false;
-        if (now == 0) { gear = 0; return; }
+        if (now == 0) { car.Gear = 0; return; }
         if (now < 0)
         {
-            gear = 0;
+            car.Gear = 0;
             grindLock = true;
             Error("RÉ COM O CARRO ANDANDO", 80, 30, Sfx.Grind);
             return;
         }
-        if (NeedClutch && clutch < ClutchIn)
+        if (NeedClutch && car.Clutch < ClutchIn)
         {
-            gear = 0;
+            car.Gear = 0;
             grindLock = true;
             Error("ARRANHOU! EMBREAGEM", 100, 40, Sfx.Grind);
             return;
         }
-        gear = now;
+        car.Gear = now;
     }
 
     /// <summary>Na contagem dá para engatar à vontade; a embreagem só é cobrada valendo pontos.</summary>
@@ -222,20 +204,20 @@ public sealed class GearMode : GameMode
         {
             shifting = true;
             fromGear = driveGear;
-            shiftRpm = rpm;
+            shiftRpm = car.Rpm;
             shiftClock = 0f;
         }
         else if (!wasDrive && drive)
         {
-            if (shifting) Evaluate(fromGear, gear, shiftRpm, shiftClock, timed: true);
+            if (shifting) Evaluate(fromGear, car.Gear, shiftRpm, shiftClock, timed: true);
             shifting = false;
         }
-        else if (drive && gear != driveGear)
+        else if (drive && car.Gear != driveGear)
         {
-            Evaluate(driveGear, gear, rpm, 0f, timed: false);
+            Evaluate(driveGear, car.Gear, car.Rpm, 0f, timed: false);
         }
         if (shifting && !drive) shiftClock += dt;
-        if (drive) driveGear = gear;
+        if (drive) driveGear = car.Gear;
         wasDrive = drive;
     }
 
@@ -243,31 +225,8 @@ public sealed class GearMode : GameMode
 
     void Physics(float dt)
     {
-        if (!live)
-        {
-            // parado na largada: dá para acelerar em vazio
-            rpm = MoveTowards(rpm, Idle + thr * (1f - Idle), 2.5f * dt);
-            lockup = 0f;
-            return;
-        }
-        float sp = ctx.Speed;
-        float drag = 1.5f + speed * 0.02f;
-        // pneu travado freia menos: o melhor é frear forte sem passar de LockBrake
-        lockup = speed > 25f ? Math.Clamp((brk - LockBrake) / (1f - LockBrake), 0f, 1f) : 0f;
-        float braking = brk * 70f * sp * (1f - 0.35f * lockup);
-        if (Drive)
-        {
-            float a = thr * Accel[gear] * sp - (thr < 0.05f ? 4f : 0f); // pé fora: freio-motor
-            speed = Math.Clamp(speed + (a - drag - braking) * dt, 0f, Top[gear]);
-            float r = speed / Top[gear];
-            rpm = MathF.Max(Idle, r);
-            if (r >= 0.995f && thr > 0.3f) limiter += dt;
-        }
-        else
-        {
-            speed = MathF.Max(0f, speed - (drag + braking) * dt);
-            rpm = MoveTowards(rpm, Idle + thr * (1f - Idle), 2.5f * dt);
-        }
+        if (live) car.Step(dt, ctx.Speed);
+        else car.FreeRev(dt); // parado na largada: dá para acelerar em vazio
     }
 
     // ---------- Tarefas ----------
@@ -277,7 +236,7 @@ public sealed class GearMode : GameMode
         task = Leg.Straight;
         taskClock = 0f;
         reached = 0f;
-        int lo = Math.Clamp(Math.Max(1, gear) + 1, 3, 6);
+        int lo = Math.Clamp(Math.Max(1, car.Gear) + 1, 3, 6);
         target = rng.Next(lo, 7);
     }
 
@@ -287,9 +246,9 @@ public sealed class GearMode : GameMode
         task = Leg.Approach;
         taskClock = 0f;
         board = 3;
-        brakeFrom = gear;
-        int hi = Math.Max(1, gear - 1);
-        int lo = Math.Clamp(gear - 3, 2, hi);
+        brakeFrom = car.Gear;
+        int hi = Math.Max(1, car.Gear - 1);
+        int lo = Math.Clamp(car.Gear - 3, 2, hi);
         target = rng.Next(lo, hi + 1);
         ctx.Audio.Play(Sfx.Tick);
     }
@@ -298,7 +257,7 @@ public sealed class GearMode : GameMode
     {
         task = Leg.Braking;
         taskClock = 0f;
-        brakeFrom = Math.Max(gear, driveGear);
+        brakeFrom = Math.Max(car.Gear, driveGear);
         brakeAt = -1f;
         prompt = 0;
         Array.Fill(openAt, -1f);
@@ -309,7 +268,7 @@ public sealed class GearMode : GameMode
     static float CornerSpeed(int g) => Top[g] * CornerRpm;
 
     /// <summary>Marcha engatada, ou a última engatada se a alavanca está no neutro no meio da troca.</summary>
-    int CurrentGear => gear > 0 ? gear : driveGear;
+    int CurrentGear => car.Gear > 0 ? car.Gear : driveGear;
 
     /// <summary>
     /// Para qual marcha reduzir agora. Borboleta: a de baixo, quando liberar.
@@ -332,10 +291,10 @@ public sealed class GearMode : GameMode
         switch (task)
         {
             case Leg.Straight:
-                if (!Drive || gear < target) return;
+                if (!Drive || car.Gear < target) return;
                 // chegou na marcha da reta: deixa o carro embalar e chama as placas
                 reached += dt;
-                if (rpm >= 0.75f || reached > 1.5f) StartApproach();
+                if (car.Rpm >= 0.75f || reached > 1.5f) StartApproach();
                 break;
 
             case Leg.Approach:
@@ -353,7 +312,7 @@ public sealed class GearMode : GameMode
     void UpdateBraking()
     {
         // pisou no freio: na hora ou atrasado
-        if (brakeAt < 0f && brk > 0.3f)
+        if (brakeAt < 0f && car.Brake > 0.3f)
         {
             brakeAt = taskClock;
             if (brakeAt <= BrakeReact) Award("FREOU NA HORA", 80, Theme.Green, true, Sfx.Good);
@@ -362,7 +321,7 @@ public sealed class GearMode : GameMode
 
         // libera as reduções conforme a velocidade cai
         for (int g = target; g < 7; g++)
-            if (openAt[g] < 0f && speed <= OpenSpeed(g)) openAt[g] = taskClock;
+            if (openAt[g] < 0f && car.Speed <= OpenSpeed(g)) openAt[g] = taskClock;
 
         int next = NextDown();
         if (next != prompt)
@@ -372,7 +331,7 @@ public sealed class GearMode : GameMode
         }
 
         bool inGear = CurrentGear == target && !shifting;
-        if (inGear && speed <= CornerSpeed(target))
+        if (inGear && car.Speed <= CornerSpeed(target))
         {
             float left = Math.Clamp(1f - taskClock / brakeLimit, 0f, 1f);
             Award("CURVA LIMPA", 150 + (int)MathF.Round(100f * left), Theme.Green, true, Sfx.Perfect);
@@ -399,11 +358,11 @@ public sealed class GearMode : GameMode
         bool wasSpoiled = spoiled;
         spoiled = false;
         if (to == from) return;
-        float lim = limiter;
-        limiter = 0f;
+        float lim = car.LimiterTime;
+        car.LimiterTime = 0f;
         if (!live || from == 0 || wasSpoiled) return;
 
-        if (to < from && speed / Top[to] > 1.02f)
+        if (to < from && car.Speed / Top[to] > 1.02f)
         {
             Error("SOBREGIRO! FREIE ANTES", 150, 60, Sfx.OverRev);
             return;
@@ -479,10 +438,26 @@ public sealed class GearMode : GameMode
         msgColor = col;
         msgClock = 1.3f;
         log.Insert(0, (label, pts, col));
+        history.Add(label);
         if (log.Count > LogSize) log.RemoveAt(log.Count - 1);
     }
 
     float Accuracy => total > 0 ? clean * 100f / total : 0f;
+
+    // ---------- Leitura para os testes (InternalsVisibleTo) ----------
+    internal Leg Task => task;
+    internal int Gear => car.Gear;
+    internal int Target => target;
+    internal int Prompt => prompt;
+    internal float Speed => car.Speed;
+    internal float Rpm => car.Rpm;
+    internal float Lockup => car.Lockup;
+    internal int Errors => errors;
+    internal int Clean => clean;
+    internal float Score => score;
+    /// <summary>Todos os avisos da partida, em ordem ("PERFEITO", "ARRANHOU! EMBREAGEM"...).</summary>
+    internal IReadOnlyList<string> History => history;
+    internal static float TopSpeed(int g) => Top[g];
 
     // ---------- Desenho ----------
 
@@ -501,7 +476,7 @@ public sealed class GearMode : GameMode
             Ui.Text("CURVA", cx + 210, a.Y + 89, 13, Theme.Orange, true);
         }
 
-        DrawShiftLights(new Vector2(cx, a.Y + 126));
+        Gauges.ShiftLights(new Vector2(cx, a.Y + 126), ShiftLight);
         if (msgClock > 0f) Ui.TextCentered(msg, cx, a.Y + 152, 24, msgColor, true);
 
         DrawTach(new Vector2(cx - 200, a.Y + 340), 140f);
@@ -512,7 +487,7 @@ public sealed class GearMode : GameMode
 
     (string, string, Color) Banner()
     {
-        if (hMode && gear == 0 && fromGear == 0) // ainda não saiu do lugar
+        if (hMode && car.Gear == 0 && fromGear == 0) // ainda não saiu do lugar
             return ("ENGATE A 1ª", "Coloque a alavanca na primeira marcha", Theme.Amber);
 
         switch (task)
@@ -533,7 +508,7 @@ public sealed class GearMode : GameMode
                 return ("CONTINUE FREANDO", "Entre na curva abaixo de " + (int)CornerSpeed(target) + " km/h", Theme.Amber);
         }
 
-        if (gear >= target && Drive)
+        if (car.Gear >= target && Drive)
             return ("ACELERE", "Fique na " + GearName(target) + ": a freada vem aí", Theme.Cyan);
         return ("SUBA ATÉ A " + GearName(target), "Troque quando todos os LEDs acenderem (faixa verde)", Theme.Green);
     }
@@ -572,92 +547,22 @@ public sealed class GearMode : GameMode
             Ui.TextCentered("curva < " + (int)CornerSpeed(target), cx, y + 2, 13, Theme.Soft, true);
     }
 
-    void DrawShiftLights(Vector2 c)
-    {
-        const int n = 10;
-        const float gap = 34f;
-        int lit = (int)MathF.Round(ShiftLight * n);
-        bool full = ShiftLight >= 1f;
-        for (int i = 0; i < n; i++)
-        {
-            var p = new Vector2(c.X + (i - (n - 1) / 2f) * gap, c.Y);
-            Color on = i < 4 ? Theme.Green : i < 7 ? Theme.Amber : Theme.Red;
-            bool isOn = i < lit && (!full || Ui.Blink(4));
-            if (isOn) Raylib.DrawCircleV(p, 15f, Raylib.ColorAlpha(on, 0.25f));
-            Raylib.DrawCircleV(p, 10f, isOn ? on : Theme.Grid);
-        }
-    }
-
-    static float Ang(float r01) => (135f + Math.Clamp(r01, 0f, 1.05f) * 270f) * MathF.PI / 180f;
-    static Vector2 Polar(Vector2 c, float rad, float radius) => c + new Vector2(MathF.Cos(rad), MathF.Sin(rad)) * radius;
-    static void Arc(Vector2 c, float r, float thick, float from, float to, Color col) =>
-        Raylib.DrawRing(c, r - thick, r, 135f + from * 270f, 135f + to * 270f, 64, col);
-
-    void DrawTach(Vector2 c, float r)
-    {
-        Arc(c, r, 16f, 0f, 1f, Theme.Grid);
-        Arc(c, r, 16f, GoodLo, PerfectLo, Raylib.ColorAlpha(Theme.Amber, 0.55f));
-        Arc(c, r, 16f, PerfectLo, 0.985f, Theme.Green);
-        Arc(c, r, 16f, 0.985f, 1f, Theme.Red);
-
-        for (int k = 0; k <= 8; k++)
-        {
-            float ang = Ang(k / 8f);
-            Raylib.DrawLineEx(Polar(c, ang, r - 20), Polar(c, ang, r - 30), 2f, Theme.Border2);
-            Vector2 lp = Polar(c, ang, r - 44);
-            Ui.TextCentered(k.ToString(), lp.X, lp.Y - 9, 18, k == 8 ? Theme.Red : Theme.Muted, true);
-        }
-        Ui.TextCentered("x1000 RPM", c.X, c.Y - 52, 12, Theme.Muted, true);
-
-        Needle(c, rpm, r);
-        string g = gear == 0 ? "N" : gear.ToString();
-        Ui.PixelCentered(g, c.X, c.Y + 18, 52, gear == 0 ? Theme.Muted : Theme.Text, glow: true);
-        Ui.TextCentered(Fmt.Score(MathF.Round(rpm * MaxRpm / 100f) * 100f) + " rpm", c.X, c.Y + 88, 15, Theme.Muted, true);
-    }
+    void DrawTach(Vector2 c, float r) => Gauges.Tach(c, r, car.Rpm, car.Gear, GoodLo, PerfectLo, MaxRpm);
 
     void DrawSpeedo(Vector2 c, float r)
     {
-        float V(float kmh) => kmh / SpeedoMax;
-        Arc(c, r, 16f, 0f, 1f, Theme.Grid);
-
         // nas placas e na frenagem, a faixa verde mostra até onde a próxima redução está liberada
         // (ou, já na marcha da curva, a velocidade de entrada na curva)
-        bool braking = task != Leg.Straight && live;
-        int cur = CurrentGear;
-        float safe = cur > target ? OpenSpeed(cur - 1) : CornerSpeed(target);
-        if (braking) Arc(c, r, 16f, 0f, V(safe), Raylib.ColorAlpha(Theme.Green, 0.6f));
-        // velocidade atual preenchendo o arco
-        Arc(c, r - 20f, 5f, 0f, Math.Clamp(V(speed), 0f, 1f), Theme.Cyan);
-
-        for (int k = 0; k <= SpeedoMax; k += 20)
+        float? green = null;
+        if (task != Leg.Straight && live)
         {
-            float ang = Ang(V(k));
-            bool major = k % 40 == 0;
-            Raylib.DrawLineEx(Polar(c, ang, r - 26), Polar(c, ang, r - (major ? 36 : 31)), 2f, Theme.Border2);
-            if (!major) continue;
-            Vector2 lp = Polar(c, ang, r - 52);
-            Ui.TextCentered(k.ToString(), lp.X, lp.Y - 8, 15, Theme.Muted, true);
+            int cur = CurrentGear;
+            green = cur > target ? OpenSpeed(cur - 1) : CornerSpeed(target);
         }
-        Ui.TextCentered("KM/H", c.X, c.Y - 52, 12, Theme.Muted, true);
-
-        Needle(c, V(speed), r);
-        Color sc = braking ? (speed <= safe ? Theme.Green : Theme.Orange) : Theme.Text;
-        Ui.PixelCentered(((int)MathF.Round(speed)).ToString(), c.X, c.Y + 22, 40, sc, glow: true);
-
-        // aviso de frenagem: no limite (bom) ou travando (perde frenagem)
-        if (lockup > 0f)
-        {
-            if (Ui.Blink(3)) Ui.TextCentered("PNEU TRAVANDO", c.X, c.Y + 88, 15, Theme.Red, true);
-        }
-        else if (live && speed > 25f && brk > LimitBrake)
-            Ui.TextCentered("FREIO NO LIMITE", c.X, c.Y + 88, 15, Theme.Amber, true);
-    }
-
-    static void Needle(Vector2 c, float v01, float r)
-    {
-        float na = Ang(v01);
-        Raylib.DrawLineEx(Polar(c, na, 18f), Polar(c, na, r - 8), 4f, Theme.Text);
-        Ui.Ring(c, 9f, 3f, Theme.Text);
+        // aviso de frenagem: travando (perde frenagem) ou no limite (o ideal)
+        if (car.Lockup > 0f) Gauges.Speedo(c, r, car.Speed, green, "PNEU TRAVANDO", Theme.Red, blinkWarning: true);
+        else if (live && car.NearLock) Gauges.Speedo(c, r, car.Speed, green, "FREIO NO LIMITE", Theme.Amber);
+        else Gauges.Speedo(c, r, car.Speed, green);
     }
 
     /// <summary>As últimas trocas, lado a lado embaixo dos mostradores.</summary>
@@ -692,7 +597,7 @@ public sealed class GearMode : GameMode
 
         // pedais
         float bx = r.X + 196, by = r.Y + 44, bh = 132;
-        (string, float, Color)[] pedals = { ("ACE", thr, Theme.Cyan), ("FRE", brk, Theme.Amber), ("EMB", clutch, Theme.Violet) };
+        (string, float, Color)[] pedals = { ("ACE", car.Throttle, Theme.Cyan), ("FRE", car.Brake, Theme.Amber), ("EMB", car.Clutch, Theme.Violet) };
         for (int i = 0; i < pedals.Length; i++)
         {
             var bar = new Rectangle(bx + i * 40, by, 24, bh);
@@ -729,7 +634,7 @@ public sealed class GearMode : GameMode
             < 0 => new Vector2(xs[2], bot),
             _ => new Vector2(xs[(pos - 1) / 2], pos % 2 == 1 ? top : bot),
         };
-        Color kc = grindLock ? Theme.Red : gear > 0 ? Theme.Green : Theme.Text;
+        Color kc = grindLock ? Theme.Red : car.Gear > 0 ? Theme.Green : Theme.Text;
         Raylib.DrawCircleV(knob, 11f, kc);
     }
 
@@ -743,21 +648,21 @@ public sealed class GearMode : GameMode
         Ui.TextCentered("+", r.X + 20, r.Y + 26, 26, Theme.Text, true);
         Ui.TextCentered("REDUZ", l.X + 20, l.Y + l.Height + 8, 11, Theme.Muted, true);
         Ui.TextCentered("SOBE", r.X + 20, r.Y + r.Height + 8, 11, Theme.Muted, true);
-        Ui.PixelCentered(GearName(gear).Replace("ª", ""), b.X + b.Width / 2f, b.Y + 46, 40, Theme.Text);
+        Ui.PixelCentered(GearName(car.Gear).Replace("ª", ""), b.X + b.Width / 2f, b.Y + 46, 40, Theme.Text);
     }
 
     public override IReadOnlyList<HudItem> Hud(GameContext c) => new[]
     {
         new HudItem("Pontos", Fmt.Score(score), Theme.Text),
-        new HudItem("Marcha", GearName(gear), Theme.Text),
+        new HudItem("Marcha", GearName(car.Gear), Theme.Text),
         new HudItem(task == Leg.Straight ? "Suba até" : "Curva na", GearName(target), task == Leg.Straight ? Theme.Green : Theme.Orange),
         new HudItem("Tempo", TimeLeft(c), Theme.Text),
     };
 
     public override IReadOnlyList<HudItem> Info(GameContext c) => new[]
     {
-        new HudItem("Velocidade", (int)MathF.Round(speed) + " km/h", Theme.Text),
-        new HudItem("Embreagem", Fmt.Pct(clutch), Theme.Violet),
+        new HudItem("Velocidade", (int)MathF.Round(car.Speed) + " km/h", Theme.Text),
+        new HudItem("Embreagem", Fmt.Pct(car.Clutch), Theme.Violet),
         new HudItem("Trocas limpas", clean + "/" + total, Theme.Green),
         new HudItem("Erros", errors.ToString(), errors > 0 ? Theme.Red : Theme.Text),
     };
@@ -776,6 +681,4 @@ public sealed class GearMode : GameMode
         });
     }
 
-    static float MoveTowards(float v, float target, float step) =>
-        MathF.Abs(target - v) <= step ? target : v + MathF.Sign(target - v) * step;
 }

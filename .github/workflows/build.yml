@@ -1,4 +1,4 @@
-# Compila o projeto em cada pull request e em cada push na main.
+# Compila o projeto e roda os testes em cada pull request e em cada push na main.
 # Roda no Windows porque o jogo é x64 para Windows (Raylib + SDK da Logitech).
 name: Build
 
@@ -32,3 +32,7 @@ jobs:
       # -warnaserror: o projeto está com 0 avisos; um aviso novo quebra o build
       - name: Compilar
         run: dotnet build --no-restore -c Release -warnaserror
+
+      # lógica dos modos com volante e áudio falsos: não precisa de G29 nem de janela
+      - name: Testar
+        run: dotnet test tests/G29Trainer.Tests -c Release -warnaserror
