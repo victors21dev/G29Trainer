@@ -106,9 +106,9 @@ public static class ModeCatalog
 {
     public static readonly ModeInfo[] All =
     {
-        new("line", "01", "Siga a linha", "Suavidade",
-            "A curva desce pela tela e o cursor precisa ficar dentro da faixa. Sequências longas multiplicam os pontos.",
-            Theme.Amber, () => new LineMode()),
+        new(LineMode.ModeKey, "01", "Siga a linha", "Suavidade",
+            "Retas, grampos e chicanes descem pela tela. Fique na faixa sem trancos no volante.",
+            Theme.Amber, () => new LineMode(), _ => LineMode.RecordId),
         new(BrakeMode.ModeKey, "02", "Treino de freio", "Trail braking",
             "Freie na placa, segure no limite sem travar e solte aos poucos até a curva.",
             Theme.Magenta, () => new BrakeMode(), _ => BrakeMode.RecordId),

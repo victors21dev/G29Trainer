@@ -7,11 +7,17 @@ namespace G29Trainer.Tests;
 sealed class FakeFfb : IForceFeedback
 {
     public readonly List<int> Bumps = new();
+    public int GuideCalls { get; private set; }
+    public float LastGuideGain { get; private set; }
     public int Center { get; private set; }
     public int Rumble { get; private set; } // 0 = parada
     public float LedFraction { get; private set; }
 
-    public void Guide(float targetDeg, float wheelDeg, float gain) { }
+    public void Guide(float targetDeg, float wheelDeg, float gain)
+    {
+        GuideCalls++;
+        LastGuideGain = gain;
+    }
     void IForceFeedback.Center(int strength) => Center = strength;
     public void Bump(int magnitude) => Bumps.Add(magnitude);
     void IForceFeedback.Rumble(bool on, int magnitude) => Rumble = on ? magnitude : 0;
@@ -29,6 +35,9 @@ sealed class FakeAudio : IAudio
     public float EngineRpm { get; private set; }
     public float Skid { get; private set; }
     public bool Limiter { get; private set; }
+    public float ZebraAmount { get; private set; }
+
+    public void Zebra(float amount) => ZebraAmount = amount;
 
     public void Play(Sfx sfx, float volume = 1f, float pitch = 1f) => Played.Add(sfx);
 
