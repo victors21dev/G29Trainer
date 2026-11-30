@@ -5,10 +5,10 @@ using G29Trainer.UI;
 
 namespace G29Trainer.Scenes;
 
-/// <summary>Menu: 5 cartões de modo (foco 0..4) e a linha de opções (foco 5..8).</summary>
+/// <summary>Menu: 5 cartões de modo (foco 0..4) e a linha de opções (foco 5..9).</summary>
 public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
 {
-    const int Items = 9, FirstOption = 5;
+    const int Items = 10, FirstOption = 5;
     int focus;
 
     public override void Update(float dt)
@@ -49,6 +49,10 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
                 if (!S.FfbEnabled) Device.Release();
                 S.Save();
                 break;
+            case FirstOption + 4:
+                S.CycleVolume();
+                S.Save();
+                break;
         }
     }
 
@@ -70,15 +74,16 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
             if (DrawModeCard(r, ModeCatalog.All[i], focus == i)) Defer(() => Activate(idx));
         }
 
+        const int options = Items - FirstOption;
         float y = 656, bh = 54;
-        var b0 = new Rectangle(40, y, 290, bh);
-        var b1 = new Rectangle(346, y, 290, bh);
-        var b2 = new Rectangle(652, y, 270, bh);
-        var b3 = new Rectangle(938, y, 302, bh);
-        if (Ui.Button(b0, "CALIBRAR CONTROLES", new Color(10, 30, 40, 255), Theme.Cyan, Theme.Cyan, focus == FirstOption + 0)) Defer(() => Activate(FirstOption + 0));
-        if (Ui.GhostButton(b1, "DIFICULDADE: " + S.DifficultyLabel.ToUpperInvariant(), focus == FirstOption + 1)) Defer(() => Activate(FirstOption + 1));
-        if (Ui.GhostButton(b2, "DURAÇÃO: " + S.Duration + "s", focus == FirstOption + 2)) Defer(() => Activate(FirstOption + 2));
-        if (Ui.GhostButton(b3, "FORCE FEEDBACK: " + (S.FfbEnabled ? "LIGADO" : "DESLIGADO"), focus == FirstOption + 3)) Defer(() => Activate(FirstOption + 3));
+        float bw = (W - 80 - (options - 1) * gap) / options;
+        Rectangle B(int k) => new(40 + k * (bw + gap), y, bw, bh);
+        const float fs = 14f;
+        if (Ui.Button(B(0), "CALIBRAR CONTROLES", new Color(10, 30, 40, 255), Theme.Cyan, Theme.Cyan, focus == FirstOption, fs)) Defer(() => Activate(FirstOption));
+        if (Ui.GhostButton(B(1), "DIFICULDADE: " + S.DifficultyLabel.ToUpperInvariant(), focus == FirstOption + 1, fs)) Defer(() => Activate(FirstOption + 1));
+        if (Ui.GhostButton(B(2), "DURAÇÃO: " + S.Duration + "s", focus == FirstOption + 2, fs)) Defer(() => Activate(FirstOption + 2));
+        if (Ui.GhostButton(B(3), "FORCE FEEDBACK: " + (S.FfbEnabled ? "LIGADO" : "DESLIGADO"), focus == FirstOption + 3, fs)) Defer(() => Activate(FirstOption + 3));
+        if (Ui.GhostButton(B(4), "SOM: " + S.VolumeLabel, focus == FirstOption + 4, fs)) Defer(() => Activate(FirstOption + 4));
 
         Ui.Text("Setas / D-pad navegam · Enter / X confirma · Esc / O volta", 40, 730, 15, Theme.Muted);
     }

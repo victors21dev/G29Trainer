@@ -1,3 +1,4 @@
+using G29Trainer.Audio;
 using G29Trainer.Input;
 using G29Trainer.Modes;
 
@@ -12,6 +13,7 @@ public sealed class SceneContext(Settings settings, Records records, WheelDevice
     public WheelDevice Device { get; } = device;
     public GameContext Game { get; } = game;
     public WheelState In => Game.In;
+    public IAudio Audio => Game.Audio;
 
     /// <summary>O menu é uma instância só, para lembrar o item focado entre visitas.</summary>
     public Scene Menu { get; set; } = null!;
@@ -31,6 +33,13 @@ public abstract class Scene(SceneContext ctx)
     protected Settings S => Ctx.Settings;
     protected WheelDevice Device => Ctx.Device;
     protected WheelState In => Ctx.In;
+    protected IAudio Audio => Ctx.Audio;
+
+    /// <summary>
+    /// Se o App toca os bipes de navegação (setas, confirmar, voltar) nesta cena.
+    /// A partida desliga: no teclado, as setas também dirigem e aceleram.
+    /// </summary>
+    public virtual bool NavSounds => true;
 
     readonly List<Action> deferred = new();
 

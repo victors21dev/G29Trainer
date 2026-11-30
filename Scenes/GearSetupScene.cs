@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.Modes;
 using G29Trainer.UI;
 
@@ -108,6 +109,7 @@ public sealed class GearSetupScene(SceneContext ctx) : Scene(ctx)
             if (In.Buttons[b] && !prevButtons[b])
             {
                 Assign(learning, b);
+                Audio.Play(Sfx.Good);
                 learning = -1;
                 S.Save();
                 return;

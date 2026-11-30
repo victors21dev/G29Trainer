@@ -61,6 +61,9 @@ public static class Screen
 /// <summary>Helpers de desenho em modo imediato.</summary>
 public static class Ui
 {
+    /// <summary>Disparado quando um botão é clicado com o mouse (o App toca o som de confirmar).</summary>
+    public static event Action? Clicked;
+
     public static Font Body;
     public static Font Bold;
 
@@ -165,7 +168,9 @@ public static class Ui
         RoundRectLines(r, 8f, hi ? 2.5f : 1.5f, hi ? Theme.Cyan : border);
         Vector2 m = Measure(label, size, true);
         Text(label, r.X + (r.Width - m.X) / 2f, r.Y + (r.Height - m.Y) / 2f, size, textColor, true);
-        return hover && Raylib.IsMouseButtonReleased(MouseButton.Left);
+        bool clicked = hover && Raylib.IsMouseButtonReleased(MouseButton.Left);
+        if (clicked) Clicked?.Invoke();
+        return clicked;
     }
 
     public static bool PrimaryButton(Rectangle r, string label, Color accent, bool focused = false, float size = 17f) =>

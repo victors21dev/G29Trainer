@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.Input;
 using G29Trainer.Modes;
 using G29Trainer.Scenes;
@@ -13,6 +14,7 @@ public sealed class App
     readonly Settings settings = Settings.Load();
     readonly Records records = Records.Load();
     WheelDevice device = null!;
+    AudioEngine? audio;
     GameContext game = null!;
 
     Scene current = null!;
@@ -30,7 +32,10 @@ public sealed class App
 
         device = new WheelDevice(settings);
         unsafe { device.Init((IntPtr)Raylib.GetWindowHandle()); }
-        game = new GameContext(settings, device);
+        audio = new AudioEngine(settings);
+        audio.Init();
+        Ui.Clicked += () => audio?.Play(Sfx.Select);
+        game = new GameContext(settings, device, audio);
 
         var ctx = new SceneContext(settings, records, device, game, s => next = s);
         ctx.Menu = new MenuScene(ctx);
@@ -49,8 +54,11 @@ public sealed class App
                 game.In = device.Poll(dt);
 
                 current.RunDeferred();
+                bool navSounds = current.NavSounds;
                 current.Update(dt);
+                if (navSounds) PlayNavSound(game.In.Nav);
                 SwitchScene();
+                audio.Update();
 
                 Raylib.BeginDrawing();
                 Raylib.ClearBackground(Theme.Bg);
@@ -64,9 +72,17 @@ public sealed class App
             // roda até se o jogo lançar uma exceção: o volante nunca fica com força ligada
             current?.Exit();
             device.Dispose();
+            audio?.Dispose();
             settings.Save();
             Raylib.CloseWindow();
         }
+    }
+
+    void PlayNavSound(NavInput nav)
+    {
+        if (nav.Select) audio!.Play(Sfx.Select);
+        else if (nav.Back) audio!.Play(Sfx.Back);
+        else if (nav.Up || nav.Down || nav.Left || nav.Right) audio!.Play(Sfx.Move);
     }
 
     /// <summary>Aplica a troca pedida com Go, sempre entre o Update e o Draw.</summary>

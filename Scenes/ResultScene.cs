@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.Modes;
 using G29Trainer.UI;
 
@@ -9,6 +10,8 @@ namespace G29Trainer.Scenes;
 public sealed class ResultScene(SceneContext ctx, ModeInfo info, GameResult result, bool newRecord) : Scene(ctx)
 {
     int focus; // 0 = jogar de novo, 1 = trocar de modo
+
+    public override void Enter() => Audio.Play(newRecord ? Sfx.Record : Sfx.Finish);
 
     public override void Update(float dt)
     {
