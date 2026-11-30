@@ -31,6 +31,12 @@ public interface IAudio
     /// <param name="speed01">Velocidade de 0 a 1, para o ruído de vento e rodagem.</param>
     /// <param name="skid">Pneu chiando na frenagem forte (0 a 1).</param>
     void Engine(float rpm01, float load, bool limiter, float speed01 = 0f, float skid = 0f);
+
+    /// <summary>
+    /// Som de zebra (pneu batendo na faixa listrada). Chame a cada frame em que estiver na zebra,
+    /// com a intensidade de 0 a 1; sem chamadas, some sozinho.
+    /// </summary>
+    void Zebra(float amount);
 }
 
 /// <summary>Áudio via raylib. Se não houver dispositivo de som, tudo vira no-op.</summary>
@@ -52,6 +58,8 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
     float tgtRpm = 0.12f, tgtLoad, tgtVol, tgtSpeed, tgtSkid;
     float curRpm = 0.12f, curLoad, curVol, curSpeed, curSkid;
     float road, skidPhase, skidLfo;
+    bool zebraCalled;
+    float tgtZebra, curZebra, zebraPhase;
     double phase;
     bool halfCycle;
     float popGain = 1f, lp, lpPrev, hp, gateClock;
@@ -100,6 +108,12 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
         limiterOn = limiter;
     }
 
+    public void Zebra(float amount)
+    {
+        zebraCalled = true;
+        tgtZebra = Math.Clamp(amount, 0f, 1f);
+    }
+
     /// <summary>Uma vez por frame, depois do Update da cena: volume e blocos novos do motor.</summary>
     public void Update()
     {
@@ -111,6 +125,8 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
         }
         if (!engineCalled) { tgtVol = 0f; tgtSkid = 0f; limiterOn = false; }
         engineCalled = false;
+        if (!zebraCalled) tgtZebra = 0f;
+        zebraCalled = false;
 
         while (Raylib.IsAudioStreamProcessed(engine))
         {
@@ -175,6 +191,18 @@ public sealed unsafe class AudioEngine : IAudio, IDisposable
                 float sq = MathF.Sin(skidPhase * MathF.Tau) * 0.7f + ((float)rng.NextDouble() * 2f - 1f) * 0.3f;
                 v += sq * curSkid * 0.22f * level;
             }
+            // zebra: 13 batidas graves por segundo, independente do motor
+            curZebra += (tgtZebra - curZebra) * 0.003f;
+            if (curZebra > 0.001f)
+            {
+                zebraPhase += 13f / Rate;
+                if (zebraPhase >= 1f) zebraPhase -= 1f;
+                float tl = zebraPhase / 13f; // segundos desde a última batida
+                float thump = MathF.Sin(tl * MathF.Tau * 75f) * MathF.Exp(-tl * 40f);
+                float grit = ((float)rng.NextDouble() * 2f - 1f) * MathF.Exp(-tl * 60f) * 0.3f;
+                v += (thump + grit) * curZebra * 0.8f;
+            }
+
             engineBuf[i] = (short)(Math.Clamp(v, -1f, 1f) * 32767f * 0.6f);
         }
     }

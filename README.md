@@ -8,11 +8,21 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 
 | # | Modo | O que treina | Force feedback / LEDs |
 |---|------|--------------|------------------------|
-| 01 | **Siga a linha** | Suavidade no volante | Mola-guia puxa para a linha; LEDs mostram a sequência |
+| 01 | **Siga a linha** | Precisão e suavidade no volante | Mola-guia por dificuldade; zebra vibra ao sair da faixa; LEDs mostram a sequência |
 | 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) e frear no limite sem travar | Volante pesa na frenagem; vibra no limite e forte com pneu travado; LEDs mostram a pressão-alvo |
 | 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
 | 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem, frenagem sem travar | LEDs viram a luz de troca; volante pesa na frenagem; vibra no limite do freio, com pneu travado e no limitador; tranco quando arranha ou passa do giro |
+
+### Siga a linha
+
+Um traçado de pista desce pela tela: retas, curvas longas, grampos, chicanes e S, sempre na mesma ordem para os recordes compararem. O nome de cada trecho aparece onde ele começa, e o canto da tela mostra o trecho atual e a **próxima curva**, com quanto tempo falta.
+
+- **Duas notas**: **precisão** (tempo dentro da faixa) e **suavidade** (sem trancos). A suavidade compara a aceleração do seu volante com a que a linha pede, então seguir a linha certinho dá 100% e correções bruscas derrubam a nota (aparece "BRUSCO!"). Dentro da faixa, movimento brusco vale metade dos pontos.
+- **Ajuda do volante** pela dificuldade: mola-guia forte no fácil, fraca no normal e desligada no difícil (só um leve retorno ao centro).
+- **Zebra**: saiu da faixa, o volante vibra e o pneu "bate", mais forte quanto mais longe.
+
+O recorde desta versão é novo (`line-v2`). O da versão antiga continua guardado em `records.json`.
 
 ### Treino de freio
 
@@ -154,6 +164,7 @@ Os testes jogam os modos frame a frame com um volante e um áudio de mentira, se
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
+- [x] Siga a linha com traçado de pista, nota de suavidade, zebra e ajuda por dificuldade
 - [x] Treino de freio com carro, curvas variadas e nota por fase
 - [x] Sons arcade (bip da largada, acerto, erro) e som de motor no treino de marcha
 - [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
