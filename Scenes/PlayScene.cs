@@ -1,4 +1,5 @@
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.Modes;
 using G29Trainer.UI;
 
@@ -9,6 +10,10 @@ public sealed class PlayScene(SceneContext ctx, ModeInfo info) : Scene(ctx)
 {
     readonly GameMode mode = info.Create();
     bool paused, ended;
+    int lastCount = int.MaxValue, lastTick = int.MaxValue;
+
+    // as setas também dirigem no teclado: a partida toca os próprios sons
+    public override bool NavSounds => false;
 
     public override void Enter() => Device.Release();
 
@@ -24,17 +29,40 @@ public sealed class PlayScene(SceneContext ctx, ModeInfo info) : Scene(ctx)
         {
             paused = true;
             Device.Release();
+            Audio.Play(Sfx.Back);
             return;
         }
         if (paused)
         {
-            if (nav.Select) paused = false;
-            else if (nav.Back) EndGame();
+            if (nav.Select) { paused = false; Audio.Play(Sfx.Select); }
+            else if (nav.Back) { Audio.Play(Sfx.Back); EndGame(); }
             return;
         }
 
         mode.Update(dt, Ctx.Game);
+        CountdownSounds();
         if (mode.Finished) EndGame();
+    }
+
+    /// <summary>Bipe em 3, 2, 1, som de largada e um tique em cada um dos 3 últimos segundos.</summary>
+    void CountdownSounds()
+    {
+        if (!mode.HasCountdown) return;
+        if (mode.T < 0f)
+        {
+            int n = (int)MathF.Ceiling(-mode.T);
+            if (n < lastCount) Audio.Play(Sfx.Count);
+            lastCount = n;
+            return;
+        }
+        if (lastCount > 0)
+        {
+            Audio.Play(Sfx.Go);
+            lastCount = 0;
+        }
+        int left = (int)MathF.Ceiling(S.Duration - mode.T);
+        if (left is >= 1 and <= 3 && left < lastTick) Audio.Play(Sfx.Tick);
+        lastTick = left;
     }
 
     void EndGame()

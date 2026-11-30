@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.UI;
 
 namespace G29Trainer.Modes;
@@ -81,7 +82,15 @@ public sealed class RhythmMode : GameMode
                 else if (f >= 0.6f) { judge = Judgement.Good; good++; }
                 else if (f >= 0.3f) { judge = Judgement.Ok; ok++; }
                 else { judge = Judgement.Miss; miss++; c.Ffb.Bump(n.Angle > wheel ? 40 : -40); }
+                c.Audio.Play(judge switch
+                {
+                    Judgement.Perfect => Sfx.Perfect,
+                    Judgement.Good => Sfx.Good,
+                    Judgement.Ok => Sfx.Hit,
+                    _ => Sfx.Miss,
+                });
                 combo = f >= 0.6f ? combo + 1 : 0;
+                if (combo > 0 && combo % 8 == 0) c.Audio.Play(Sfx.Combo);
                 maxCombo = Math.Max(maxCombo, combo);
                 score += MathF.Round(f * 300f * (1 + Math.Min(3, combo / 4)));
                 judged++;

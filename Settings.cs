@@ -39,6 +39,9 @@ public sealed class Settings
     public int Duration { get; set; } = 30;
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 
+    // Som
+    public int Volume { get; set; } = 80;           // volume geral (0 = sem som)
+
     // Force feedback
     public bool FfbEnabled { get; set; } = true;
     public float FfbGain { get; set; } = 1.5f;
@@ -97,6 +100,20 @@ public sealed class Settings
         Difficulty.Normal => Difficulty.Dificil,
         _ => Difficulty.Facil
     };
+
+    /// <summary>0 → 25 → 50 → 75 → 100 → 0 (valores fora da lista vão para 25).</summary>
+    public void CycleVolume() => Volume = Volume switch
+    {
+        0 => 25,
+        25 => 50,
+        50 => 75,
+        75 => 100,
+        100 => 0,
+        _ => 25
+    };
+
+    [JsonIgnore]
+    public string VolumeLabel => Volume <= 0 ? "DESLIGADO" : Volume + "%";
 
     public void CycleDuration() => Duration = Duration switch
     {

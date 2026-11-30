@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.UI;
 
 namespace G29Trainer.Modes;
@@ -51,9 +52,10 @@ public sealed class ReactionMode : GameMode
                     lastMs = ms;
                     outcome = Outcome.Time;
                     score += Math.Max(0, 1200 - ms);
+                    c.Audio.Play(ms < 250 ? Sfx.Perfect : Sfx.Hit);
                     phase = Phase.Gap; pt = 0f;
                 }
-                else if (pt > 1.5f) { log.Add(1500); outcome = Outcome.Slow; phase = Phase.Gap; pt = 0f; }
+                else if (pt > 1.5f) { log.Add(1500); outcome = Outcome.Slow; phase = Phase.Gap; pt = 0f; c.Audio.Play(Sfx.Miss); }
                 break;
             case Phase.Gap:
                 if (pt > 1.4f && thr < 0.1f)
@@ -64,12 +66,15 @@ public sealed class ReactionMode : GameMode
                 break;
         }
 
+        int prevLit = lit;
         lit = phase switch
         {
             Phase.Lights => Math.Min(5, (int)(pt / 0.6f) + 1),
             Phase.Hold => 5,
             _ => 0
         };
+        // um bipe grave por luz acesa; quando apagam, silêncio (a largada é no olho)
+        if (lit > prevLit) c.Audio.Play(Sfx.Light, pitch: 1f + 0.04f * lit);
         c.Ffb.Center(35);
         c.Ffb.Leds(lit / 5f); // os LEDs do G29 viram o semáforo
     }
@@ -82,6 +87,7 @@ public sealed class ReactionMode : GameMode
         score = MathF.Max(0f, score - 200f);
         phase = Phase.Gap; pt = 0f;
         c.Ffb.Bump(45);
+        c.Audio.Play(Sfx.Error);
     }
 
     IEnumerable<int> Valid => log.Where(v => v.HasValue && v.Value < 1500).Select(v => v!.Value);

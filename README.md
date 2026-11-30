@@ -12,20 +12,36 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 | 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) | Vibração quando a pressão foge da curva; LEDs mostram a pressão-alvo |
 | 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
-| 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem | LEDs viram a luz de troca; vibra no limitador; tranco quando arranha ou passa do giro |
+| 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem, frenagem sem travar | LEDs viram a luz de troca; volante pesa na frenagem; vibra no limite do freio, com pneu travado e no limitador; tranco quando arranha ou passa do giro |
 
 ### Treino de marcha
 
 Antes de jogar, escolha **borboletas** ou **câmbio H** (Driving Force Shifter) e **com** ou **sem embreagem**. Cada combinação tem o seu recorde.
 
 - **Retas**: suba marcha quando todos os LEDs acenderem (faixa verde do conta-giros). Trocar cedo ou ficar batendo no limitador vale menos.
-- **Frenagens**: o jogo pede uma marcha (por exemplo "reduza para a 3ª"). Freie antes de reduzir, ou o motor passa do giro máximo.
+- **Frenagens**, em etapas:
+  1. **Placas de freada** ("FREADA EM 3, 2, 1"): o jogo avisa em que marcha é a curva. Continue acelerando.
+  2. **FREIE!** no ponto de freada (alarme). Pisar no freio logo vale pontos.
+  3. **REDUZA AGORA**: cada redução só libera quando a velocidade cabe na marcha de baixo. Nessa hora toca um bipe duplo, os LEDs do G29 piscam e a coluna **REDUÇÕES** no meio da tela mostra a marcha liberada. Antes de liberar, a coluna e o velocímetro (faixa verde) mostram a velocidade em que a próxima redução entra. Reduzir antes conta como "cedo" (e pode dar sobregiro); demorar conta como "atrasada". No câmbio H dá para pular marchas já liberadas.
+  4. **Curva**: chegue na marcha pedida abaixo da velocidade da curva antes da barra acabar.
+- **Freio no limite**: acima de 85% de pedal com o carro andando, o pneu trava. O carro freia menos, o volante vibra forte e o pneu chia. Entre 65% e 85% é a frenagem ideal: vibração leve e "FREIO NO LIMITE" na tela. Quanto mais forte a frenagem, mais pesado fica o volante.
 - **Com embreagem**: pise além da linha antes de trocar. Trocar sem ela arranha a marcha. No câmbio H, pisar na embreagem com a alavanca já na marcha deixa ela entrar.
 - **Tempo de troca**: com embreagem ou câmbio H, o tempo entre desacoplar e acoplar o motor é medido, e trocas rápidas ganham bônus.
 
 A mesma tela mostra os botões das borboletas e de cada marcha. Se puxar ou engatar e a linha não acender, use **GRAVAR** e aperte o controle certo.
 
-Cada modo guarda o próprio recorde. No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
+Cada modo guarda o próprio recorde.
+
+## Som
+
+Todos os sons são gerados pelo próprio jogo na hora de abrir: não há arquivos de áudio.
+
+- Bipes de menu, contagem 3-2-1, largada e um tique em cada um dos três últimos segundos
+- Sons de acerto, perfeito, erro, combo e sequência perdida em cada modo; fanfarra quando bate recorde
+- No **reflexo de largada**, um bipe a cada luz que acende. Quando as luzes apagam, fica em silêncio, então a reação é pelo olho.
+- No **treino de marcha**: motor que acompanha o giro e o acelerador, corte no limitador, vento e rodagem com a velocidade, pneu chiando quando trava, "clunk" de cada marcha, marcha arranhando e motor em sobregiro
+
+O volume fica no botão **SOM** do menu (desligado, 25%, 50%, 75% ou 100%). No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
 
 ## Requisitos
 
@@ -70,6 +86,7 @@ Tudo fica salvo em `%AppData%\G29Trainer\settings.json`. Lá você também pode 
 - `ButtonShiftUp` e `ButtonShiftDown`: borboletas direita e esquerda (padrão 4 e 5)
 - `ShifterButtons`: botões do câmbio H, na ordem 1ª a 6ª e ré (padrão 12 a 18)
 - `ShiftMethod` e `UseClutch`: `"borboleta"` ou `"cambioH"`, e se a embreagem é obrigatória
+- `Volume`: volume geral de 0 a 100 (padrão 80)
 
 Os recordes ficam em `%AppData%\G29Trainer\records.json`.
 
@@ -98,6 +115,7 @@ App.cs                 janela, loop principal e troca de cenas
 Settings.cs            configurações e recordes (JSON)
 Native/LogitechGSDK.cs P/Invoke do Steering Wheel SDK
 Input/WheelDevice.cs   leitura do G29 + teclado; force feedback com teto de força
+Audio/                 motor de áudio (raylib) e síntese dos efeitos
 UI/Ui.cs               tema arcade, fontes e helpers de desenho
 Scenes/                Scene (base) + menu, calibração, preparo do câmbio, partida e resultado
 Modes/                 GameMode (base) + os 5 modos
@@ -114,7 +132,7 @@ Modes/                 GameMode (base) + os 5 modos
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
-- [ ] Sons arcade (bip da largada, acerto, erro)
+- [x] Sons arcade (bip da largada, acerto, erro) e som de motor no treino de marcha
 - [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
 - [ ] Executável (.exe) para baixar nas Releases
 

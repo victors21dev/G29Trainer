@@ -1,4 +1,5 @@
 using Raylib_cs;
+using G29Trainer.Audio;
 using G29Trainer.Input;
 using G29Trainer.UI;
 
@@ -10,14 +11,16 @@ public sealed record GameResult(string ModeKey, string Title, Color Accent, int 
 
 public sealed class GameContext
 {
-    public GameContext(Settings settings, IForceFeedback ffb)
+    public GameContext(Settings settings, IForceFeedback ffb, IAudio audio)
     {
         S = settings;
         Ffb = ffb;
+        Audio = audio;
     }
 
     public Settings S { get; }
     public IForceFeedback Ffb { get; }
+    public IAudio Audio { get; }
     public WheelState In { get; set; } = new();
     public float Half => S.Range / 2f;
     public float Speed => S.Difficulty switch { Difficulty.Facil => 0.65f, Difficulty.Dificil => 1.45f, _ => 1f };
@@ -46,6 +49,16 @@ public abstract class GameMode
 
     /// <summary>Painel extra na lateral. Retorna a altura usada.</summary>
     public virtual float DrawAside(Rectangle area, GameContext c) => 0f;
+
+    int lastMult = 1;
+
+    /// <summary>Som quando o multiplicador sobe e quando a sequência quebra (modos com ScoreTracker).</summary>
+    protected void MultSounds(GameContext c, int mult)
+    {
+        if (mult > lastMult) c.Audio.Play(Sfx.Combo, pitch: 1f + 0.12f * (mult - 2));
+        else if (mult < lastMult && lastMult > 1) c.Audio.Play(Sfx.Break);
+        lastMult = mult;
+    }
 
     protected string TimeLeft(GameContext c) => Fmt.F1(MathF.Max(0f, c.S.Duration - MathF.Max(0f, T))) + "s";
 }

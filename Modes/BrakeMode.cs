@@ -51,6 +51,7 @@ public sealed class BrakeMode : GameMode
         float err = MathF.Abs(brake - target) * 100f;
         bool active = target > 0.01f || brake > 0.05f;
         if (active) sc.Tick(err <= c.S.BrakeTolerance, err, dt);
+        MultSounds(c, sc.Mult);
         // vibra quando a pressão está muito fora da curva
         c.Ffb.Rumble(active && err > c.S.BrakeTolerance * 2f, 25);
         if (T >= c.S.Duration) Finished = true;

@@ -34,6 +34,7 @@ public sealed class LineMode : GameMode
 
         float err = MathF.Abs(wheel - target);
         sc.Tick(err <= c.S.ToleranceDeg, err, dt);
+        MultSounds(c, sc.Mult);
         c.Ffb.Guide(target, wheel, c.S.FfbGain);
         c.Ffb.Leds(MathF.Min(1f, sc.Streak / 8f));
         if (T >= c.S.Duration) Finished = true;
