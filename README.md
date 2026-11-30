@@ -11,8 +11,18 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 | 01 | **Siga a linha** | Precisão e suavidade no volante | Mola-guia por dificuldade; zebra vibra ao sair da faixa; LEDs mostram a sequência |
 | 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) e frear no limite sem travar | Volante pesa na frenagem; vibra no limite e forte com pneu travado; LEDs mostram a pressão-alvo |
 | 03 | **Reflexo de largada** | Tempo de reação e largada com embreagem (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando queima; vibra quando patina |
-| 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
+| 04 | **Ritmo no volante** | Precisão e combo, no ritmo da música | Mola-guia até a nota; tranco leve a cada compasso e quando erra; LEDs mostram o combo |
 | 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem, frenagem sem travar | LEDs viram a luz de troca; volante pesa na frenagem; vibra no limite do freio, com pneu travado e no limitador; tranco quando arranha ou passa do giro |
+
+### Ritmo no volante
+
+Agora com música: uma trilha sintetizada (bumbo, caixa, chimbal, baixo e arpejo sobre Lá menor, Fá, Dó e Sol) a 100, 120 ou 140 BPM conforme a dificuldade. As notas caem nas batidas, a grade de tempos desce junto e a linha de acerto pulsa no tempo.
+
+- **Três tipos de nota**: **segurar** (fique no ângulo até a nota passar), **deslizar** (acompanhe o alvo de um ângulo até outro) e **toque** (âmbar, meio tempo).
+- O volante dá um tranco leve no primeiro tempo de cada compasso.
+- A música segue o relógio da partida: se o jogo engasgar, ela se ajusta sozinha.
+
+O recorde desta versão é novo (`rhythm-v2`).
 
 ### Reflexo de largada
 
@@ -68,6 +78,8 @@ Todos os sons são gerados pelo próprio jogo na hora de abrir: não há arquivo
 - Sons de acerto, perfeito, erro, combo e sequência perdida em cada modo; fanfarra quando bate recorde
 - No **reflexo de largada**, um bipe a cada luz que acende. Quando as luzes apagam, fica em silêncio, então a reação é pelo olho.
 - No **treino de marcha**: motor que acompanha o giro e o acelerador, corte no limitador, vento e rodagem com a velocidade, pneu chiando quando trava, "clunk" de cada marcha, marcha arranhando e motor em sobregiro
+- No **siga a linha**, o som de zebra quando sai da faixa
+- No **ritmo no volante**, a trilha da música (veja acima)
 
 O volume fica no botão **SOM** do menu (desligado, 25%, 50%, 75% ou 100%). No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
 
@@ -172,6 +184,7 @@ Os testes jogam os modos frame a frame com um volante e um áudio de mentira, se
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
+- [x] Ritmo com música sintetizada, notas na batida, deslizar e toque
 - [x] Reflexo de largada com embreagem, troca para a 2ª, piscada falsa e consistência
 - [x] Siga a linha com traçado de pista, nota de suavidade, zebra e ajuda por dificuldade
 - [x] Treino de freio com carro, curvas variadas e nota por fase
