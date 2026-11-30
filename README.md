@@ -12,6 +12,18 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 | 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) | Vibração quando a pressão foge da curva; LEDs mostram a pressão-alvo |
 | 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
+| 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem | LEDs viram a luz de troca; vibra no limitador; tranco quando arranha ou passa do giro |
+
+### Treino de marcha
+
+Antes de jogar, escolha **borboletas** ou **câmbio H** (Driving Force Shifter) e **com** ou **sem embreagem**. Cada combinação tem o seu recorde.
+
+- **Retas**: suba marcha quando todos os LEDs acenderem (faixa verde do conta-giros). Trocar cedo ou ficar batendo no limitador vale menos.
+- **Frenagens**: o jogo pede uma marcha (por exemplo "reduza para a 3ª"). Freie antes de reduzir, ou o motor passa do giro máximo.
+- **Com embreagem**: pise além da linha antes de trocar. Trocar sem ela arranha a marcha. No câmbio H, pisar na embreagem com a alavanca já na marcha deixa ela entrar.
+- **Tempo de troca**: com embreagem ou câmbio H, o tempo entre desacoplar e acoplar o motor é medido, e trocas rápidas ganham bônus.
+
+A mesma tela mostra os botões das borboletas e de cada marcha. Se puxar ou engatar e a linha não acender, use **GRAVAR** e aperte o controle certo.
 
 Cada modo guarda o próprio recorde. No menu também dá para escolher a dificuldade (fácil, normal ou difícil), a duração (30, 60 ou 90 s) e ligar ou desligar o force feedback.
 
@@ -35,7 +47,7 @@ Cada modo guarda o próprio recorde. No menu também dá para escolher a dificul
    dotnet run
    ```
 
-Sem a DLL ou sem volante, o jogo abre do mesmo jeito no **modo teclado**: A/D ou ←/→ giram o volante, W/↑ acelera e S/↓ freia.
+Sem a DLL ou sem volante, o jogo abre do mesmo jeito no **modo teclado**: A/D ou ←/→ giram o volante, W/↑ acelera e S/↓ freia. No treino de marcha, E sobe, Q reduz, 1 a 6, N e R fazem o papel do câmbio H e C é a embreagem.
 
 ## Primeira vez: calibração
 
@@ -55,6 +67,9 @@ Tudo fica salvo em `%AppData%\G29Trainer\settings.json`. Lá você também pode 
 - `ToleranceDeg` e `BrakeTolerance`: tamanho da faixa de acerto
 - `ButtonSelect` e `ButtonBack`: botões do volante para confirmar e voltar (padrão X = 0, O = 2)
 - `Difficulty`: `"facil"`, `"normal"` ou `"dificil"`
+- `ButtonShiftUp` e `ButtonShiftDown`: borboletas direita e esquerda (padrão 4 e 5)
+- `ShifterButtons`: botões do câmbio H, na ordem 1ª a 6ª e ré (padrão 12 a 18)
+- `ShiftMethod` e `UseClutch`: `"borboleta"` ou `"cambioH"`, e se a embreagem é obrigatória
 
 Os recordes ficam em `%AppData%\G29Trainer\records.json`.
 
@@ -65,6 +80,9 @@ Os recordes ficam em `%AppData%\G29Trainer\records.json`.
 | Navegar | Setas | D-pad |
 | Confirmar | Enter | X |
 | Voltar / pausar | Esc | O |
+| Subir / reduzir marcha | E / Q | Borboleta direita / esquerda |
+| Câmbio H | 1 a 6, N, R | Driving Force Shifter |
+| Embreagem | C | Pedal da esquerda |
 
 ## Segurança do force feedback
 
@@ -81,8 +99,8 @@ Settings.cs            configurações e recordes (JSON)
 Native/LogitechGSDK.cs P/Invoke do Steering Wheel SDK
 Input/WheelDevice.cs   leitura do G29 + teclado; force feedback com teto de força
 UI/Ui.cs               tema arcade, fontes e helpers de desenho
-Scenes/                Scene (base) + menu, calibração, partida e resultado
-Modes/                 GameMode (base) + os 4 modos
+Scenes/                Scene (base) + menu, calibração, preparo do câmbio, partida e resultado
+Modes/                 GameMode (base) + os 5 modos
 ```
 
 - **Nova tela**: herde de `Scene`, implemente `Update` e `Draw` e navegue com `Ctx.Go(...)`. Cliques de botão no `Draw` passam por `Defer(...)` e são aplicados no próximo `Update`.
@@ -93,7 +111,8 @@ Modes/                 GameMode (base) + os 4 modos
 - [x] Quatro modos de treino, calibração e recordes
 - [x] Force feedback com teto de força e parada automática
 - [ ] Teste completo com o G29 (eixos, sentido do FFB, LEDs)
-- [ ] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
+- [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
+- [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
 - [ ] Sons arcade (bip da largada, acerto, erro)
 - [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)

@@ -79,7 +79,15 @@ public static class StarRating
     public static int FromAccuracy(float acc) => acc >= 85 ? 3 : acc >= 65 ? 2 : acc >= 40 ? 1 : 0;
 }
 
-public sealed record ModeInfo(string Key, string Num, string Title, string Tag, string Desc, Color Accent, Func<GameMode> Create);
+/// <param name="RecordKey">
+/// Chave do recorde quando ela depende das configurações (o treino de marcha guarda um recorde
+/// por combinação de câmbio e embreagem). Sem ela, o recorde usa a própria Key.
+/// </param>
+public sealed record ModeInfo(string Key, string Num, string Title, string Tag, string Desc, Color Accent, Func<GameMode> Create,
+    Func<Settings, string>? RecordKey = null)
+{
+    public string RecordKeyFor(Settings s) => RecordKey?.Invoke(s) ?? Key;
+}
 
 public static class ModeCatalog
 {
@@ -97,6 +105,9 @@ public static class ModeCatalog
         new("rhythm", "04", "Ritmo no volante", "Precisão e combo",
             "Notas descem em ângulos-alvo. Segure o volante na posição de cada nota até ela passar da linha.",
             Theme.Violet, () => new RhythmMode()),
+        new(GearMode.ModeKey, "05", "Treino de marcha", "Câmbio e embreagem",
+            "Suba marcha na luz de troca e reduza nas frenagens sem passar do giro. Borboleta ou câmbio H.",
+            Theme.Green, () => new GearMode(), GearMode.RecordKey),
     };
 
     public static ModeInfo Get(string key) => All.First(m => m.Key == key);

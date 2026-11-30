@@ -127,10 +127,12 @@ public sealed class PlayScene(SceneContext ctx, ModeInfo info) : Scene(ctx)
 
         if (!In.Connected)
         {
-            var kb = new Rectangle(a.X, y, a.Width, 70);
+            // dica longa (treino de marcha) quebra em duas linhas
+            bool twoLines = Ui.Measure(mode.KeyboardHint, 15).X > a.Width - 36;
+            var kb = new Rectangle(a.X, y, a.Width, twoLines ? 92 : 70);
             Ui.Panel(kb, Theme.PanelDark, Theme.Border2, 10);
             Ui.Text("TECLADO", kb.X + 18, kb.Y + 13, 12, Theme.Muted, true);
-            Ui.Text(mode.KeyboardHint, kb.X + 18, kb.Y + 36, 15, Theme.Text);
+            Ui.Wrapped(mode.KeyboardHint, kb.X + 18, kb.Y + 36, a.Width - 36, 15, Theme.Text);
         }
 
         if (Ui.GhostButton(new Rectangle(a.X, a.Y + a.Height - 48, a.Width, 48), "ENCERRAR (ESC)"))

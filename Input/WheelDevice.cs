@@ -21,6 +21,10 @@ public sealed class WheelState
     /// <summary>D-pad em centésimos de grau (0 = cima, 9000 = direita); outro valor = solto.</summary>
     public uint Pov = uint.MaxValue;
     public NavInput Nav;
+    /// <summary>Borboletas (borda de subida: true só no frame em que foram puxadas).</summary>
+    public bool ShiftUp, ShiftDown;
+    /// <summary>Posição do câmbio H: 0 = neutro, 1..6 = marcha, -1 = ré.</summary>
+    public int HGear;
 }
 
 /// <summary>O que os modos de jogo podem pedir ao motor do volante.</summary>
@@ -45,7 +49,8 @@ public interface IForceFeedback
 
 /// <summary>
 /// G29 via Logitech Steering Wheel SDK, com teclado como reserva.
-/// Teclado: A/D ou setas = volante, W/↑ = acelerador, S/↓ = freio.
+/// Teclado: A/D ou setas = volante, W/↑ = acelerador, S/↓ = freio, C = embreagem,
+/// E/Q = borboletas, 1 a 6, R e N (ou 0) = câmbio H.
 /// </summary>
 public sealed class WheelDevice : IForceFeedback, IDisposable
 {
@@ -54,8 +59,9 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
     readonly WheelState st = new();
     bool sdkOk, rumbling;
     int appliedRange = -1;
-    float kbWheel, kbThr, kbBrk;
-    bool prevSelect, prevBack, prevFocused = true;
+    float kbWheel, kbThr, kbBrk, kbClutch;
+    int kbGear;
+    bool prevSelect, prevBack, prevUp, prevDown, prevFocused = true;
     uint prevPov = uint.MaxValue;
 
     public string SdkStatus { get; private set; } = "SDK não iniciado";
@@ -86,7 +92,8 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
 
     public WheelState Poll(float dt)
     {
-        bool connected = false, padSelect = false, padBack = false;
+        bool connected = false, padSelect = false, padBack = false, padUp = false, padDown = false;
+        int shifter = 0;
         uint pov = uint.MaxValue;
 
         if (sdkOk && LogitechGSDK.LogiUpdate() && LogitechGSDK.LogiIsConnected(Index))
@@ -98,6 +105,9 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
                 st.Axes[i] = Math.Clamp(raw[i] / 32767f, -1f, 1f);
             padSelect = Button(js, s.ButtonSelect);
             padBack = Button(js, s.ButtonBack);
+            padUp = Button(js, s.ButtonShiftUp);
+            padDown = Button(js, s.ButtonShiftDown);
+            shifter = ShifterGear(js);
             pov = js.rgdwPOV[0];
             for (int i = 0; i < st.Buttons.Length; i++) st.Buttons[i] = Button(js, i);
 
@@ -133,6 +143,8 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
         bool brake = Raylib.IsKeyDown(KeyboardKey.S) || Raylib.IsKeyDown(KeyboardKey.Down);
         kbThr = MoveTowards(kbThr, gas ? 1f : 0f, 6f * dt);
         kbBrk = brake ? MoveTowards(kbBrk, 1f, 1.6f * dt) : MoveTowards(kbBrk, 0f, 1.2f * dt);
+        kbClutch = MoveTowards(kbClutch, Raylib.IsKeyDown(KeyboardKey.C) ? 1f : 0f, 8f * dt);
+        kbGear = KeyboardGear(kbGear);
 
         if (connected)
         {
@@ -146,8 +158,13 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
             st.WheelDeg = kbWheel;
             st.Throttle = kbThr;
             st.Brake = kbBrk;
-            st.Clutch = 0f;
+            st.Clutch = kbClutch;
         }
+
+        st.ShiftUp = Raylib.IsKeyPressed(KeyboardKey.E) || (padUp && !prevUp);
+        st.ShiftDown = Raylib.IsKeyPressed(KeyboardKey.Q) || (padDown && !prevDown);
+        // a alavanca de verdade tem prioridade; sem ela, vale a marcha escolhida no teclado
+        st.HGear = shifter != 0 ? shifter : kbGear;
 
         st.Nav = new NavInput
         {
@@ -160,8 +177,30 @@ public sealed class WheelDevice : IForceFeedback, IDisposable
         };
         prevSelect = padSelect;
         prevBack = padBack;
+        prevUp = padUp;
+        prevDown = padDown;
         prevPov = pov;
         return st;
+    }
+
+    /// <summary>Marcha do Driving Force Shifter: cada posição da alavanca é um botão.</summary>
+    int ShifterGear(DIJOYSTATE2ENGINES js)
+    {
+        for (int slot = 0; slot < Settings.ShifterSlots; slot++)
+            if (Button(js, s.ShifterButtons[slot]))
+                return slot == Settings.ShifterSlots - 1 ? -1 : slot + 1;
+        return 0;
+    }
+
+    /// <summary>Câmbio H no teclado: a última tecla apertada fica "engatada".</summary>
+    static int KeyboardGear(int current)
+    {
+        KeyboardKey[] keys = { KeyboardKey.One, KeyboardKey.Two, KeyboardKey.Three, KeyboardKey.Four, KeyboardKey.Five, KeyboardKey.Six };
+        for (int i = 0; i < keys.Length; i++)
+            if (Raylib.IsKeyPressed(keys[i])) return i + 1;
+        if (Raylib.IsKeyPressed(KeyboardKey.R)) return -1;
+        if (Raylib.IsKeyPressed(KeyboardKey.N) || Raylib.IsKeyPressed(KeyboardKey.Zero)) return 0;
+        return current;
     }
 
     float Axis(int i) => st.Axes[Math.Clamp(i, 0, st.Axes.Length - 1)];
