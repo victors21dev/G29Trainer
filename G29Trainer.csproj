@@ -15,6 +15,13 @@
     <PackageReference Include="Raylib-cs" Version="7.0.1" />
   </ItemGroup>
 
+  <!-- os testes ficam em tests/ (projeto próprio) e leem o estado interno dos modos -->
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+    <InternalsVisibleTo Include="G29Trainer.Tests" />
+  </ItemGroup>
+
   <!-- DLL x64 do Logitech Steering Wheel SDK: coloque em lib/ (veja o README) -->
   <ItemGroup>
     <None Include="lib\LogitechSteeringWheelEnginesWrapper.dll"

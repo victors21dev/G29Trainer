@@ -117,12 +117,24 @@ Native/LogitechGSDK.cs P/Invoke do Steering Wheel SDK
 Input/WheelDevice.cs   leitura do G29 + teclado; force feedback com teto de força
 Audio/                 motor de áudio (raylib) e síntese dos efeitos
 UI/Ui.cs               tema arcade, fontes e helpers de desenho
+UI/Gauges.cs           conta-giros, velocímetro e luz de troca
 Scenes/                Scene (base) + menu, calibração, preparo do câmbio, partida e resultado
 Modes/                 GameMode (base) + os 5 modos
+Modes/Car/             carro simulado (CarSim) e o que ele faz sentir e ouvir (CarFeedback)
+tests/                 testes automáticos (xUnit)
 ```
 
 - **Nova tela**: herde de `Scene`, implemente `Update` e `Draw` e navegue com `Ctx.Go(...)`. Cliques de botão no `Draw` passam por `Defer(...)` e são aplicados no próximo `Update`.
-- **Novo modo**: herde de `GameMode`, implemente `Update`, `Draw`, `Hud`, `Info` e `Result` e adicione uma entrada em `ModeCatalog`. O modo só conversa com o volante pela interface `IForceFeedback`, então o teto de força vale automaticamente.
+- **Novo modo**: herde de `GameMode`, implemente `Update`, `Draw`, `Hud`, `Info` e `Result` e adicione uma entrada em `ModeCatalog`. O modo só conversa com o volante pela interface `IForceFeedback` e com o som pela `IAudio`, então o teto de força vale automaticamente e o modo dá para testar sem volante.
+- **Modo com carro**: use `CarSim` (velocidade, giro, marchas, limitador, pneu travando), `CarFeedback` (volante pesado na frenagem, vibrações e som do motor) e `Gauges` (mostradores), como o treino de marcha.
+
+## Testes
+
+```
+dotnet test tests/G29Trainer.Tests
+```
+
+Os testes jogam os modos frame a frame com um volante e um áudio de mentira, sem G29 e sem abrir janela. Por isso a lógica de `Update` não pode chamar a raylib (nada de `Ui.Blink` ou `Raylib.GetTime` ali; use o relógio `T` do modo). O CI roda os testes em todo pull request.
 
 ## Roadmap
 
