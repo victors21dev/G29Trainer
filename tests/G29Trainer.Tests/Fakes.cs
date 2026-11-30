@@ -39,6 +39,9 @@ sealed class FakeAudio : IAudio
 
     public void Zebra(float amount) => ZebraAmount = amount;
 
+    public readonly List<(float SongTime, float Bpm)> MusicCalls = new();
+    public void Music(float songTime, float bpm) => MusicCalls.Add((songTime, bpm));
+
     public void Play(Sfx sfx, float volume = 1f, float pitch = 1f) => Played.Add(sfx);
 
     public void Engine(float rpm01, float load, bool limiter, float speed01 = 0f, float skid = 0f)
