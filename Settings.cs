@@ -6,6 +6,9 @@ namespace G29Trainer;
 /// <summary>Nível de dificuldade. No JSON é salvo como texto ("facil", "normal", "dificil").</summary>
 public enum Difficulty { Facil, Normal, Dificil }
 
+/// <summary>Como o jogador troca de marcha no treino de marcha. No JSON: "borboleta" ou "cambioH".</summary>
+public enum ShiftMethod { Borboleta, CambioH }
+
 /// <summary>Configurações salvas em %AppData%\G29Trainer\settings.json.</summary>
 public sealed class Settings
 {
@@ -18,6 +21,17 @@ public sealed class Settings
     public bool InvertPedals { get; set; } = true;  // G29: solto = +1, pisado = -1
     public int ButtonSelect { get; set; } = 0;     // X (Cross) no G29
     public int ButtonBack { get; set; } = 2;       // O (Circle) no G29
+
+    // Câmbio (os números podem ser regravados na tela do treino de marcha)
+    public int ButtonShiftUp { get; set; } = 4;    // borboleta direita no G29
+    public int ButtonShiftDown { get; set; } = 5;  // borboleta esquerda no G29
+    /// <summary>Botões do Driving Force Shifter, na ordem 1ª a 6ª e ré (sempre 7 valores).</summary>
+    public int[] ShifterButtons { get; set; } = DefaultShifterButtons();
+    public ShiftMethod ShiftMethod { get; set; } = ShiftMethod.Borboleta;
+    public bool UseClutch { get; set; } = false;
+
+    public const int ShifterSlots = 7; // 1ª..6ª + ré
+    static int[] DefaultShifterButtons() => new[] { 12, 13, 14, 15, 16, 17, 18 };
 
     // Jogo
     public float ToleranceDeg { get; set; } = 15f;
@@ -48,7 +62,12 @@ public sealed class Settings
         {
             string p = Path.Combine(Dir, "settings.json");
             if (File.Exists(p))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(p), Opts) ?? new Settings();
+            {
+                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(p), Opts) ?? new Settings();
+                // arquivo editado à mão com a lista do câmbio faltando ou de tamanho errado
+                if (s.ShifterButtons is not { Length: ShifterSlots }) s.ShifterButtons = DefaultShifterButtons();
+                return s;
+            }
         }
         catch { /* arquivo corrompido: volta ao padrão */ }
         return new Settings();

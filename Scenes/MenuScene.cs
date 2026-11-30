@@ -5,10 +5,10 @@ using G29Trainer.UI;
 
 namespace G29Trainer.Scenes;
 
-/// <summary>Menu: 4 cartões de modo (foco 0..3) e a linha de opções (foco 4..7).</summary>
+/// <summary>Menu: 5 cartões de modo (foco 0..4) e a linha de opções (foco 5..8).</summary>
 public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
 {
-    const int Items = 8, FirstOption = 4;
+    const int Items = 9, FirstOption = 5;
     int focus;
 
     public override void Update(float dt)
@@ -29,20 +29,22 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         switch (i)
         {
             case < FirstOption: // pattern matching relacional (C# 9)
-                Ctx.Go(new PlayScene(Ctx, ModeCatalog.All[i]));
+                ModeInfo m = ModeCatalog.All[i];
+                // o treino de marcha passa antes pela escolha de câmbio e embreagem
+                Ctx.Go(m.Key == GearMode.ModeKey ? new GearSetupScene(Ctx) : new PlayScene(Ctx, m));
                 break;
-            case 4:
+            case FirstOption:
                 Ctx.Go(new CalibrationScene(Ctx));
                 break;
-            case 5:
+            case FirstOption + 1:
                 S.CycleDifficulty();
                 S.Save();
                 break;
-            case 6:
+            case FirstOption + 2:
                 S.CycleDuration();
                 S.Save();
                 break;
-            case 7:
+            case FirstOption + 3:
                 S.FfbEnabled = !S.FfbEnabled;
                 if (!S.FfbEnabled) Device.Release();
                 S.Save();
@@ -55,14 +57,14 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         const int W = Screen.W;
         if (Ui.Blink()) Ui.Pixel("PLAYER 1 - SELECT MODE", 40, 98, 12, Theme.Amber);
         Ui.Text("ESCOLHA O TREINO", 40, 118, 46, Theme.Text, true);
-        Ui.Text("Quatro modos para treinar suavidade, frenagem, reflexo e precisão. Cada um guarda o seu recorde.", 40, 172, 18, Theme.Soft);
+        Ui.Text("Cinco modos para treinar suavidade, frenagem, reflexo, precisão e troca de marcha. Cada um guarda o seu recorde.", 40, 172, 18, Theme.Soft);
 
         const float gap = 16f;
-        float cw = (W - 80 - 3 * gap) / 4f;
+        float cw = (W - 80 - (FirstOption - 1) * gap) / FirstOption;
         for (int i = 0; i < FirstOption; i++)
         {
             // Cuidado: a variável de um `for` é UMA só para o laço inteiro. Se a lambda
-            // capturasse `i`, todas rodariam com o valor final (4). Por isso a cópia.
+            // capturasse `i`, todas rodariam com o valor final (5). Por isso a cópia.
             int idx = i;
             var r = new Rectangle(40 + i * (cw + gap), 214, cw, 420);
             if (DrawModeCard(r, ModeCatalog.All[i], focus == i)) Defer(() => Activate(idx));
@@ -73,10 +75,10 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         var b1 = new Rectangle(346, y, 290, bh);
         var b2 = new Rectangle(652, y, 270, bh);
         var b3 = new Rectangle(938, y, 302, bh);
-        if (Ui.Button(b0, "CALIBRAR CONTROLES", new Color(10, 30, 40, 255), Theme.Cyan, Theme.Cyan, focus == 4)) Defer(() => Activate(4));
-        if (Ui.GhostButton(b1, "DIFICULDADE: " + S.DifficultyLabel.ToUpperInvariant(), focus == 5)) Defer(() => Activate(5));
-        if (Ui.GhostButton(b2, "DURAÇÃO: " + S.Duration + "s", focus == 6)) Defer(() => Activate(6));
-        if (Ui.GhostButton(b3, "FORCE FEEDBACK: " + (S.FfbEnabled ? "LIGADO" : "DESLIGADO"), focus == 7)) Defer(() => Activate(7));
+        if (Ui.Button(b0, "CALIBRAR CONTROLES", new Color(10, 30, 40, 255), Theme.Cyan, Theme.Cyan, focus == FirstOption + 0)) Defer(() => Activate(FirstOption + 0));
+        if (Ui.GhostButton(b1, "DIFICULDADE: " + S.DifficultyLabel.ToUpperInvariant(), focus == FirstOption + 1)) Defer(() => Activate(FirstOption + 1));
+        if (Ui.GhostButton(b2, "DURAÇÃO: " + S.Duration + "s", focus == FirstOption + 2)) Defer(() => Activate(FirstOption + 2));
+        if (Ui.GhostButton(b3, "FORCE FEEDBACK: " + (S.FfbEnabled ? "LIGADO" : "DESLIGADO"), focus == FirstOption + 3)) Defer(() => Activate(FirstOption + 3));
 
         Ui.Text("Setas / D-pad navegam · Enter / X confirma · Esc / O volta", 40, 730, 15, Theme.Muted);
     }
@@ -91,16 +93,20 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         DrawModeIcon(m.Key, new Vector2(x + 20, y + 20), m.Accent);
         Ui.Pixel(m.Num, r.X + r.Width - 22 - Ui.PixelWidth(m.Num, 10), y + 4, 10, Theme.Muted);
         y += 58;
-        Ui.Text(m.Title.ToUpperInvariant(), x, y, 23, Theme.Text, true);
+        // com cinco cartões, títulos longos encolhem até caber
+        string title = m.Title.ToUpperInvariant();
+        float ts = 23f;
+        while (ts > 15f && Ui.Measure(title, ts, true).X > r.Width - 44) ts -= 1f;
+        Ui.Text(title, x, y + (23f - ts) / 2f, ts, Theme.Text, true);
         y += 32;
         Ui.Text(m.Tag.ToUpperInvariant(), x, y, 14, m.Accent, true);
         y += 30;
-        Ui.Wrapped(m.Desc, x, y, r.Width - 44, 16, Theme.Soft);
+        Ui.Wrapped(m.Desc, x, y, r.Width - 44, 15, Theme.Soft);
 
         var rec = new Rectangle(x, r.Y + r.Height - 126, r.Width - 44, 44);
         Ui.Panel(rec, Theme.PanelDark, Theme.Border, 8);
         Ui.Text("RECORDE", rec.X + 12, rec.Y + 13, 13, Theme.Muted, true);
-        int best = Ctx.Records.Get(m.Key);
+        int best = Ctx.Records.Get(m.RecordKeyFor(S));
         string bs = best > 0 ? Fmt.Score(best) : "---";
         Ui.Pixel(bs, rec.X + rec.Width - 12 - Ui.PixelWidth(bs, 14), rec.Y + 15, 14, Theme.Text);
 
@@ -130,6 +136,13 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
             case "react":
                 Ui.RoundRectLines(new Rectangle(c.X - 11, c.Y - 20, 22, 40), 5, 3, col);
                 for (int i = -1; i <= 1; i++) Raylib.DrawCircleV(new Vector2(c.X, c.Y + i * 11), 3.5f, col);
+                break;
+            case GearMode.ModeKey:
+                // grade do câmbio H com a bola na 5ª
+                foreach (float gx in new[] { -14f, 0f, 14f })
+                    Raylib.DrawLineEx(new Vector2(c.X + gx, c.Y - 16), new Vector2(c.X + gx, c.Y + 16), 3, col);
+                Raylib.DrawLineEx(new Vector2(c.X - 14, c.Y), new Vector2(c.X + 14, c.Y), 3, col);
+                Raylib.DrawCircleV(new Vector2(c.X + 14, c.Y - 16), 5, col);
                 break;
             default:
                 Raylib.DrawCircleV(new Vector2(c.X - 8, c.Y + 12), 6, col);

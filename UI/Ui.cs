@@ -23,6 +23,7 @@ public static class Theme
     public static readonly Color Magenta = new(255, 61, 154, 255);
     public static readonly Color Orange = new(255, 106, 61, 255);
     public static readonly Color Violet = new(167, 123, 255, 255);
+    public static readonly Color Green = new(70, 230, 130, 255);
     public static readonly Color Red = new(255, 59, 59, 255);
     public static readonly Color RedOff = new(26, 12, 15, 255);
 }
