@@ -51,13 +51,10 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
                 S.Save();
                 break;
             case FirstOption + 3:
-                S.FfbEnabled = !S.FfbEnabled;
-                if (!S.FfbEnabled) Device.Release();
-                S.Save();
+                Ctx.Go(new HistoryScene(Ctx));
                 break;
             case FirstOption + 4:
-                S.CycleVolume();
-                S.Save();
+                Ctx.Go(new SettingsScene(Ctx)); // força, tolerâncias, FFB e volume
                 break;
         }
     }
@@ -88,8 +85,8 @@ public sealed class MenuScene(SceneContext ctx) : Scene(ctx)
         if (Ui.Button(B(0), "CALIBRAR CONTROLES", new Color(10, 30, 40, 255), Theme.Cyan, Theme.Cyan, focus == FirstOption, fs)) Defer(() => Activate(FirstOption));
         if (Ui.GhostButton(B(1), "DIFICULDADE: " + S.DifficultyLabel.ToUpperInvariant(), focus == FirstOption + 1, fs)) Defer(() => Activate(FirstOption + 1));
         if (Ui.GhostButton(B(2), "DURAÇÃO: " + S.Duration + "s", focus == FirstOption + 2, fs)) Defer(() => Activate(FirstOption + 2));
-        if (Ui.GhostButton(B(3), "FORCE FEEDBACK: " + (S.FfbEnabled ? "LIGADO" : "DESLIGADO"), focus == FirstOption + 3, fs)) Defer(() => Activate(FirstOption + 3));
-        if (Ui.GhostButton(B(4), "SOM: " + S.VolumeLabel, focus == FirstOption + 4, fs)) Defer(() => Activate(FirstOption + 4));
+        if (Ui.GhostButton(B(3), "HISTÓRICO", focus == FirstOption + 3, fs)) Defer(() => Activate(FirstOption + 3));
+        if (Ui.GhostButton(B(4), "CONFIGURAÇÕES", focus == FirstOption + 4, fs)) Defer(() => Activate(FirstOption + 4));
 
         Ui.Text("Setas / D-pad navegam · Enter / X confirma · Esc / O volta", 40, 730, 15, Theme.Muted);
     }

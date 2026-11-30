@@ -13,6 +13,7 @@ public sealed class App
 {
     readonly Settings settings = Settings.Load();
     readonly Records records = Records.Load();
+    readonly History history = History.Load();
     WheelDevice device = null!;
     AudioEngine? audio;
     GameContext game = null!;
@@ -37,7 +38,7 @@ public sealed class App
         Ui.Clicked += () => audio?.Play(Sfx.Select);
         game = new GameContext(settings, device, audio);
 
-        var ctx = new SceneContext(settings, records, device, game, s => next = s);
+        var ctx = new SceneContext(settings, records, history, device, game, s => next = s);
         ctx.Menu = new MenuScene(ctx);
         current = ctx.Menu;
         current.Enter();

@@ -9,7 +9,7 @@ namespace G29Trainer.Scenes;
 /// <summary>Resultado da partida: estrelas, pontuação, estatísticas e recorde.</summary>
 public sealed class ResultScene(SceneContext ctx, ModeInfo info, GameResult result, bool newRecord) : Scene(ctx)
 {
-    int focus; // 0 = jogar de novo, 1 = trocar de modo
+    int focus; // 0 = jogar de novo, 1 = trocar de modo, 2 = histórico
 
     public override void Enter() => Audio.Play(newRecord ? Sfx.Record : Sfx.Finish);
 
@@ -17,16 +17,19 @@ public sealed class ResultScene(SceneContext ctx, ModeInfo info, GameResult resu
     {
         Device.Center(20);
         var nav = In.Nav;
-        if (nav.Left || nav.Right) focus = 1 - focus;
+        if (nav.Right) focus = (focus + 1) % 3;
+        if (nav.Left) focus = (focus + 2) % 3;
         if (nav.Back) Ctx.Go(Ctx.Menu);
         else if (nav.Select)
         {
             if (focus == 0) PlayAgain();
-            else Ctx.Go(Ctx.Menu);
+            else if (focus == 1) Ctx.Go(Ctx.Menu);
+            else ShowHistory();
         }
     }
 
     void PlayAgain() => Ctx.Go(new PlayScene(Ctx, info));
+    void ShowHistory() => Ctx.Go(new HistoryScene(Ctx, result.ModeKey));
 
     public override void Draw()
     {
@@ -60,10 +63,12 @@ public sealed class ResultScene(SceneContext ctx, ModeInfo info, GameResult resu
         int best = Ctx.Records.Get(r.ModeKey);
         Ui.TextCentered("Recorde do modo: " + (best > 0 ? Fmt.Score(best) : "---"), cx, card.Y + 446, 17, Theme.Soft);
 
-        var b0 = new Rectangle(cx - 250, card.Y + 500, 240, 54);
-        var b1 = new Rectangle(cx + 10, card.Y + 500, 240, 54);
-        if (Ui.PrimaryButton(b0, "JOGAR DE NOVO", Theme.Cyan, focus == 0)) Defer(PlayAgain);
-        if (Ui.GhostButton(b1, "TROCAR DE MODO", focus == 1)) Defer(() => Ctx.Go(Ctx.Menu));
+        var b0 = new Rectangle(cx - 306, card.Y + 500, 196, 54);
+        var b1 = new Rectangle(cx - 98, card.Y + 500, 196, 54);
+        var b2 = new Rectangle(cx + 110, card.Y + 500, 196, 54);
+        if (Ui.PrimaryButton(b0, "JOGAR DE NOVO", Theme.Cyan, focus == 0, 16)) Defer(PlayAgain);
+        if (Ui.GhostButton(b1, "TROCAR DE MODO", focus == 1, 16)) Defer(() => Ctx.Go(Ctx.Menu));
+        if (Ui.GhostButton(b2, "VER EVOLUÇÃO", focus == 2, 16)) Defer(ShowHistory);
         Ui.TextCentered("← → escolhem · Enter / X confirma", cx, card.Y + 580, 15, Theme.Muted);
     }
 }

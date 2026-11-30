@@ -72,6 +72,7 @@ public sealed class PlayScene(SceneContext ctx, ModeInfo info) : Scene(ctx)
         Device.StopAll();
         GameResult result = mode.Result(Ctx.Game);
         bool newRecord = Ctx.Records.Submit(result.ModeKey, result.Score);
+        Ctx.History.Add(new HistoryEntry(result.ModeKey, DateTime.Now, result.Score, result.Stars));
         Ctx.Go(new ResultScene(Ctx, info, result, newRecord));
     }
 
