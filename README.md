@@ -9,10 +9,20 @@ Jogo de treino estilo arcade para o volante **Logitech G29**, feito em C# / .NET
 | # | Modo | O que treina | Force feedback / LEDs |
 |---|------|--------------|------------------------|
 | 01 | **Siga a linha** | Suavidade no volante | Mola-guia puxa para a linha; LEDs mostram a sequência |
-| 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) | Vibração quando a pressão foge da curva; LEDs mostram a pressão-alvo |
+| 02 | **Treino de freio** | Trail braking (pico, sustentação, soltura) e frear no limite sem travar | Volante pesa na frenagem; vibra no limite e forte com pneu travado; LEDs mostram a pressão-alvo |
 | 03 | **Reflexo de largada** | Tempo de reação (5 rodadas) | Os LEDs do G29 viram o semáforo; tranco quando a largada é queimada |
 | 04 | **Ritmo no volante** | Precisão e combo | Mola-guia até a nota; tranco quando erra; LEDs mostram o combo |
 | 05 | **Treino de marcha** | Troca na hora certa, redução sem sobregiro, uso da embreagem, frenagem sem travar | LEDs viram a luz de troca; volante pesa na frenagem; vibra no limite do freio, com pneu travado e no limitador; tranco quando arranha ou passa do giro |
+
+### Treino de freio
+
+Você acelera na reta (o câmbio é automático), vêm as placas **3, 2, 1** e o **FREIE!**. Na hora do "FREIE!", o jogo calcula a curva de pressão ideal para o carro chegar na curva na velocidade certa, simulando o próprio carro a partir da velocidade em que você chegou. O título acompanha a fase: **FREIE!**, **SEGURE NO LIMITE** e **SOLTE AOS POUCOS** (com um bipe descendo).
+
+- **Três tipos de curva**: grampo (freada forte e soltura longa), curva rápida (freada leve e curta) e chicane (um toque, solta e freia de novo).
+- **Pneu travando**: acima de 85% de pedal o pneu trava, o carro freia menos, o volante vibra forte e o pneu chia. O ideal é segurar logo abaixo disso.
+- **Nota de cada freada**: **pico** (rapidez para chegar na pressão), **sustentação** (perto do alvo, sem travar), **soltura** (aliviando aos poucos) e **curva** (velocidade de entrada), mais uma dica da falha que causou o resto.
+
+O recorde desta versão é novo (`brake-v2`). O recorde da versão antiga continua guardado em `records.json`.
 
 ### Treino de marcha
 
@@ -144,6 +154,7 @@ Os testes jogam os modos frame a frame com um volante e um áudio de mentira, se
 - [x] Suporte ao câmbio H (Driving Force Shifter) e um modo de troca de marcha
 - [ ] Teste do treino de marcha com o câmbio H de verdade (números dos botões)
 - [ ] Histórico de partidas com gráfico de evolução por modo
+- [x] Treino de freio com carro, curvas variadas e nota por fase
 - [x] Sons arcade (bip da largada, acerto, erro) e som de motor no treino de marcha
 - [ ] Tela de configurações dentro do jogo (tolerância, ganho do FFB, MaxForce)
 - [ ] Executável (.exe) para baixar nas Releases

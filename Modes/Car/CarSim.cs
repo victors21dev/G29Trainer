@@ -71,6 +71,24 @@ public sealed class CarSim
         }
     }
 
+    /// <summary>
+    /// Câmbio automático, para treinos que não cobram troca: sobe com 90% do giro e desce quando
+    /// a marcha de baixo fica com até 60% (a folga entre os dois evita ficar trocando sem parar).
+    /// </summary>
+    public void AutoShift()
+    {
+        if (Gear < 1) Gear = 1;
+        if (Gear < 6 && Speed / Top[Gear] >= 0.9f) Gear++;
+        else if (Gear > 1 && Speed / Top[Gear - 1] <= 0.6f) Gear--;
+    }
+
+    /// <summary>Cópia do estado, para simular "e se" sem mexer no carro de verdade.</summary>
+    public CarSim Clone() => new()
+    {
+        Throttle = Throttle, Brake = Brake, Clutch = Clutch, Gear = Gear, Speed = Speed,
+        Rpm = Rpm, Lockup = Lockup, LimiterTime = LimiterTime,
+    };
+
     static float MoveTowards(float v, float target, float step) =>
         MathF.Abs(target - v) <= step ? target : v + MathF.Sign(target - v) * step;
 }
